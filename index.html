@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Encantaria Royale</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/v5.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a170a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Encantaria">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="icon" href="img/icon-192.png">
+</head>
+<body>
+<div id="app">
+ <div class="scr on" id="menu">
+  <div id="top">
+   <div class="lvb" id="tLv">1</div>
+   <div class="pill"><b>🏆</b><span id="tTro">0</span></div>
+   <div class="pill"><img src="img/i_ouro.webp"><span id="tGold">0</span></div>
+   <div class="pill"><img src="img/i_mui.webp"><span id="tMui">0</span></div>
+  </div>
+  <div id="pages">
+   <div class="page" id="pgCards"></div>
+   <div class="page on" id="pgBattle"></div>
+   <div class="page" id="pgPaje"></div>
+  </div>
+  <div id="nav">
+   <button data-p="pgCards"><span class="ni">🃏</span>CARTAS</button>
+   <button data-p="pgBattle" class="on"><span class="ni">⚔️</span>BATALHA</button>
+   <button data-p="pgPaje"><span class="ni"><img src="img/i_balaio.webp"></span>PAJÉ</button>
+  </div>
+ </div>
+ <div class="scr" id="battle">
+  <div id="bv"><canvas id="cv"></canvas><div id="banner"></div></div>
+  <div id="bb">
+   <div id="hand"></div>
+   <div id="exr"><div id="exbar"><div id="exfill"></div><span id="exn">AXÉ 5/10</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button id="ancBtn"></button></div>
+  </div>
+  <canvas id="fly"></canvas>
+  <div id="result">
+   <div class="disp" id="rTitle" style="font-size:44px">Vitória!</div>
+   <div class="crowns" id="rCrowns"><span>👑</span><span>👑</span><span>👑</span></div>
+   <div id="rInfo" style="font-weight:800;font-size:15px;line-height:1.7"></div>
+   <button class="bigBtn" style="width:220px;font-size:26px" id="rOk">OK</button>
+  </div>
+ </div>
+ <div class="modal" id="mCard"><div class="mbox" id="mCardBox"></div></div>
+ <div class="modal" id="mChest"><div class="mbox" id="mChestBox"></div></div>
+ <div id="chestOpen"><div class="disp" id="coTitle" style="font-size:26px"></div><div id="coCard"></div><div id="coInfo" style="font-weight:800"></div><div class="note" id="coHint">toque para continuar</div></div>
+ <div class="toast" id="toast"></div>
+ <div id="loading">Carregando a mata…</div>
+</div>
+<script src="js/01_dados.js"></script>
+<script src="js/02_salvamento.js"></script>
+<script src="js/03_util_desenho.js"></script>
+<script src="js/04_menu.js"></script>
+<script src="js/05_batalha.js"></script>
+<script src="js/06_arte.js"></script>
+<script src="js/07_esqueleto_v31.js"></script>
+<script src="js/08_esqueletos_v32.js"></script>
+<script src="js/09_polimento_v4.js"></script>
+<script src="js/10_v5_lendas.js"></script>
+<script src="js/11_v5_animacoes.js"></script>
+<script src="js/12_v5_bot.js"></script>
+<script src="js/13_v5_tutorial.js"></script>
+<script src="js/14_v5_missoes_evento_emotes.js"></script>
+<script src="js/15_v5_acessibilidade_app.js"></script>
+<script src="js/99_inicio.js"></script>
+</body>
+</html>
