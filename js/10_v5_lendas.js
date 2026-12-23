@@ -3,7 +3,7 @@
 // Cada lenda ganha um efeito ligado à sua história. Tudo entra por embrulhos
 // (hitTarget, hurt, update, spawnCard, moveTo, fire, drawEnt) sem mexer nos esqueletos.
 const LENDA={
- "Curupira":"Pés virados: o alvo fica confuso e anda para trás por 1,5 s.",
+ "Curupira":"Pés virados: o alvo fica confuso e anda para trás por 1,2 s (no máximo a cada 3,5 s).",
  "Saci-Pererê":"Redemoinho: a cada 6 s some e reaparece ao lado do alvo; o 1º golpe dá dano dobrado.",
  "Iara":"Canto: a cada 3 ataques, encanta a tropa atingida por 1,5 s.",
  "Boto-cor-de-rosa":"Encanto: ao chegar, encanta a tropa inimiga mais próxima por 2 s.",
@@ -27,10 +27,10 @@ const LENDA={
 // ---------- equilíbrio (simulação de 4.000 partidas bot × bot, decks sorteados) ----------
 // [carta, campo, valor novo]: só as cartas que ficaram fora da faixa de 45% a 55% de vitória
 const BALANCO5=[
- ["Assombração","hp",320],["Assombração","dmg",50],["Cobra-Norato","hp",1250],["Vitória-Régia","heal",420],["Mandacaru","hp",570],["Enxame de Anhangás","hp",70],["Enxame de Anhangás","dmg",40],["Enxame de Anhangás","ct",4],["Enxame de Anhangás","d","Quatro espíritos voadores rápidos."],["Boitatá","hp",640],["Boitatá","dmg",106],
- ["Matinta Pereira","hp",280],["Matinta Pereira","dmg",68],["Cuca","dmg",140],["Cuca","hs",1.8],["Cuca","aoe",1.5],["Cuca","rg",4],
- ["Mapinguari","c",6],["Mapinguari","hp",3100],["Mapinguari","dmg",240],["Saci-Pererê","hp",430],["Saci-Pererê","dmg",90],
- ["Caldeirão da Cuca","dmg",320],["Caldeirão da Cuca","rad",2.8],["Boto-cor-de-rosa","hp",760],["Boto-cor-de-rosa","dmg",135],["Pisadeira","dmg",235],["Mãe-d'Água","dmg",470]];
+ ["Assombração","hp",320],["Assombração","dmg",50],["Cobra-Norato","hp",1050],["Benzedeira","heal",50],["Vitória-Régia","heal",420],["Mandacaru","hp",570],["Enxame de Anhangás","hp",78],["Enxame de Anhangás","dmg",40],["Enxame de Anhangás","ct",4],["Enxame de Anhangás","d","Quatro espíritos voadores rápidos."],["Boitatá","hp",640],["Boitatá","dmg",106],
+ ["Matinta Pereira","hp",280],["Matinta Pereira","dmg",68],["Cuca","dmg",140],["Cuca","hs",1.9],["Cuca","aoe",1.5],["Cuca","rg",4],
+ ["Mapinguari","c",6],["Mapinguari","hp",3100],["Mapinguari","dmg",240],["Saci-Pererê","hp",480],["Saci-Pererê","dmg",100],
+ ["Caldeirão da Cuca","dmg",320],["Caldeirão da Cuca","rad",2.8],["Boto-cor-de-rosa","hp",800],["Boto-cor-de-rosa","dmg",135],["Pisadeira","dmg",235],["Mandacaru","tg","a"],["Ipupiara","tg","a"],["Ipupiara","dmg",110],["Ipupiara","rg",3],["Mula-sem-Cabeça","dmg",192],["Curupira","hp",690],["Vitória-Régia","heal",540],["Mãe-d'Água","dmg",470]];
 for(const [n,k,v] of BALANCO5){const c=C(n);if(c)c[k]=v}
 
 for(const c of CARDS)if(LENDA[c.n]){c.base5=c.d;c.lenda=LENDA[c.n];c.d=c.d+" "+LENDA[c.n]}
@@ -51,7 +51,7 @@ hitTarget=function(u,t,d,aoe){
  if(!c||!t||!G)return;
  const all=aoe?G.ents.filter(e=>e.side!=u.side&&e.hp>0&&Math.hypot(e.x-t.x,e.y-t.y)<aoe+e.r):[t];
  switch(c.n){
-  case"Curupira":setStatus(t,"conf",1.5);break;
+  case"Curupira":if(!(t.confCd>G.t)&&!t.tower&&!t.bld){setStatus(t,"conf",1.2);t.confCd=G.t+3.5}break;
   case"Iara":u.k5=(u.k5||0)+1;if(u.k5%3==0&&!t.tower&&!t.bld){setStatus(t,"charm",1.5);txt5(t.x,t.y-16,"♪","#8fe0ff")}break;
   case"Cuca":for(const e of all)if(!e.tower)e.slow=Math.max(e.slow||0,1.5);break;
   case"Mula-sem-Cabeça":case"Boitatá":for(const e of all)burn5(e,u.dmg*.15,3,"fogo");break;

@@ -69,7 +69,9 @@ function flags5svg(){const cols=["#e03a3a","#ffd000","#2f8fff","#3aa82a","#ff7ac
  for(let i=0;i<15;i++){const x=10+i*19.5,t=x/300,y=6+(1-(2*t-1)**2)*12;s+=`<path d="M${x-6} ${y} L${x+6} ${y} L${x} ${y+14}Z" fill="${cols[i%6]}" stroke="#2a170a" stroke-width=".8"/>`}return s}
 function startEvent(){ensureEvent();window._evNext=true;try{startBattle()}finally{window._evNext=false}
  if(!G)return;G.event=true;G.x2=true;
- const lv=n=>Math.max(1,Math.min(RAR[C(n).r].max,1+Math.floor(G.ai*1.3)));G.e.queue=shuffle([...EV5.deck]);G.e.hand=G.e.queue.splice(0,4);G.e.lv=lv;
+ // o bot da festa acompanha o seu deck: cartas um nível abaixo da média e torres no nível 1 (simulado: médio vence 58% a 88%)
+ const avg=S.deck.reduce((a,n)=>a+S.col[n].lv,0)/8,lv=n=>Math.max(1,Math.min(RAR[C(n).r].max,Math.round(avg-1)));
+ G.ents=G.ents.filter(t=>!(t.tower&&t.side=="e"));G.ents.push(mkTower("e","side",BRX[0],TY.eS,1),mkTower("e","side",BRX[1],TY.eS,1),mkTower("e","king",180,TY.eK,1));G.e.queue=shuffle([...EV5.deck]);G.e.hand=G.e.queue.splice(0,4);G.e.lv=lv;
  banner("ARRAIAL!<small>Axé em dobro a partida toda</small>",1900)}
 // Axé em dobro também antes do último minuto
 const _update5e=update;

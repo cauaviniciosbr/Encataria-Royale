@@ -10,7 +10,7 @@ function fit(){const r=$("bv").getBoundingClientRect(),dpr=window.devicePixelRat
 window.addEventListener("resize",()=>{if(G)fit()});
 function toWorld(cx,cy){const r=cv.getBoundingClientRect();return[(cx-r.left-offX)/scale,(cy-r.top-offY)/scale]}
 function banner(t,ms=1500){const b=$("banner");b.innerHTML=t;b.style.opacity=1;clearTimeout(banner.t);banner.t=setTimeout(()=>b.style.opacity=0,ms)}
-function mkTower(side,kind,x,y,lv){const king=kind=="king",m=Math.pow(1.04,lv-1);return{side,kind,x,y,hp:(king?2400:1400)*m,max:(king?2400:1400)*m,dmg:(king?62:50)*m,hs:king?1:.8,rg:(king?7:7.5)*TILE,cd:0,r:king?24:18,tower:1,active:!king,air:0,hit:0,lv}}
+function mkTower(side,kind,x,y,lv){const king=kind=="king",m=Math.pow(1.04,lv-1);return{side,kind,x,y,hp:(king?3600:2100)*m,max:(king?3600:2100)*m,dmg:(king?62:50)*m,hs:king?1:.8,rg:(king?7:7.5)*TILE,cd:0,r:king?24:18,tower:1,active:!king,air:0,hit:0,lv}}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 // ---------- mão ----------
 let handKey="";
@@ -68,7 +68,7 @@ function update(dt){
  // mecânica da arena
  const A=G.arena,per={dust:60,potion:45,rain:90,fog:90}[A.fx];
  if(per){G.envT+=dt;if(G.envT>=per){G.envT=0;G.envOn=A.fx=="potion"?.1:8;banner(A.fxN+"!",1200);
-   if(A.fx=="potion"){castSpell({c:{rad:2.6,col:"#3fd08a",dmg:150,fx:"slow",dur:2},side:"x",x:180,y:RIVER,lv:1})}}
+   if(A.fx=="potion"){castSpell({c:{n:"Poção da Cuca",r:"Comum",c:0,t:"s",rad:2.6,col:"#3fd08a",dmg:150,fx:"slow",dur:2},side:"x",x:180,y:RIVER,lv:1})}}
   if(G.envOn>0){G.envOn-=dt;if(A.fx=="dust")for(const e of G.ents)if(!e.tower&&!e.bld&&e.dep<=0)e.x+=10*dt}}
  // projéteis de feitiço
  for(const f of G.fx)if(f.k=="spellfly"){f.t-=dt;if(f.t<=0&&!f.done){f.done=1;castSpell(f)}}

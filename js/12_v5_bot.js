@@ -4,14 +4,15 @@
 // 0 é o fundo do próprio campo e RIVER é o rio, como se o bot sempre jogasse de cima.
 // think: intervalo entre decisões · err: chance de errar · spell: exigência de valor no feitiço
 // react: chance de defender · push: Axé que junta antes de atacar
+// níveis validados por simulação: cada um vence o anterior (54% a 59%); o forte é o paciente
 const BOTLV=[
- {nome:"Aprendiz",think:[1.5,2.3],err:.32,spell:1.45,react:.6,push:9.6},
- {nome:"Caboclo",think:[1.2,1.9],err:.22,spell:1.25,react:.72,push:9.1},
- {nome:"Mateiro",think:[1,1.6],err:.14,spell:1.08,react:.84,push:8.6},
- {nome:"Pajé",think:[.8,1.3],err:.08,spell:.96,react:.93,push:8.1},
- {nome:"Encantado",think:[.6,1.05],err:.03,spell:.88,react:1,push:7.6}];
+ {nome: "Aprendiz", think: [1.4, 2.0], err: 0.35, spell: 0.95, react: 0.35, push: 7.2},
+ {nome: "Caboclo", think: [1.6, 2.2], err: 0.25, spell: 1.15, react: 0.55, push: 8.0},
+ {nome: "Mateiro", think: [1.7, 2.3], err: 0.15, spell: 1.3, react: 0.72, push: 8.6},
+ {nome: "Pajé", think: [1.8, 2.4], err: 0.08, spell: 1.45, react: 0.86, push: 9.1},
+ {nome: "Encantado", think: [1.8, 2.4], err: 0.03, spell: 1.65, react: 0.96, push: 9.4}];
 const BOT_TUT={nome:"Tutorial",think:[2.6,3.6],err:.5,spell:9,react:.4,push:10.5};
-function botCfg(){return G.tut?BOT_TUT:BOTLV[Math.min(4,G.ai)]}
+function botCfg(){return G.tut?BOT_TUT:G.event?BOTLV[G.ai>=3?1:0]:BOTLV[Math.min(4,G.ai)]}
 const rnd5=(a,b)=>a+Math.random()*(b-a);
 const dps5=(c,lv)=>(c.dmg||0)/(c.hs||1)*(c.ct||1)*lvMult(c,lv);
 function smartBot(s,dt,cfg){
@@ -72,7 +73,11 @@ function smartBot(s,dt,cfg){
  // 5) Axé cheio: não desperdiça, joga algo barato lá atrás
  if(Q.axe>=9.7){const o=hand.filter(o=>o.c.t!="s").sort((a,b)=>a.c.c-b.c.c)[0];if(o)put(o,BRX[Math.random()<.5?0:1]+rnd5(-20,20),RIVER-150)}
 }
-bot=function(dt){if(G.tut&&typeof tutBot=="function")return tutBot(dt);smartBot("e",dt,botCfg())};
+// Axé do bot por arena: na Arena 1 ele enche 4% mais devagar (iniciante vence ~65% com cartas no nível 1)
+const BOT_AXE=[.96,1,1,1,1];
+bot=function(dt){if(G.tut&&typeof tutBot=="function")return tutBot(dt);
+ const m=G.event?1:BOT_AXE[Math.min(4,G.ai)];if(m<1)G.e.axe-=(1-m)*(G.phase=="sudden"?1/.93:G.clock<=60?1/1.4:1/2.8)*dt;
+ smartBot("e",dt,botCfg())};
 // o nível do bot aparece no começo da partida
 const _startBattle5a=startBattle;
 startBattle=function(){_startBattle5a();if(!G)return;G.e.think=2.2;
