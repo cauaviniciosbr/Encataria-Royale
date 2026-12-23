@@ -277,10 +277,15 @@ function render(){
  const tm=Math.max(0,Math.ceil(G.clock)),txt=String(Math.floor(tm/60)).padStart(2,"0")+":"+String(tm%60).padStart(2,"0");
  wood(g,W-84,6,78,38);g.textAlign="center";g.font="22px 'Lilita One',sans-serif";g.strokeStyle=OUT;g.lineWidth=4;g.strokeText(txt,W-45,33);g.fillStyle=G.phase=="sudden"?"#ff7a7a":G.clock<=60?"#ffd45a":"#fff7e0";g.fillText(txt,W-45,33);
  if(G.clock<=60||G.phase=="sudden"){g.fillStyle="#1aa89a";rr(g,W-84,47,78,16,6);g.fill();g.strokeStyle=OUT;g.lineWidth=2;g.stroke();g.fillStyle="#fff";g.font="bold 10px Nunito";g.fillText(G.phase=="sudden"?"MORTE SÚBITA":"AXÉ ×2",W-45,59)}
- wood(g,6,6,58,26);g.font="18px sans-serif";g.textAlign="left";g.fillText("👑",11,26);g.font="16px 'Lilita One'";g.fillStyle="#ff8a8a";g.strokeStyle=OUT;g.lineWidth=3;g.strokeText(G.e.crowns,38,26);g.fillText(G.e.crowns,38,26);
- const crown=(x,y,n,col)=>{wood(g,x,y,40,40);g.font="20px sans-serif";g.textAlign="center";g.fillText("👑",x+20,y+22);g.font="15px 'Lilita One'";g.fillStyle=col;g.strokeStyle=OUT;g.lineWidth=3;g.strokeText(n,x+20,y+37);g.fillText(n,x+20,y+37)};
+ // placar: coroa desenhada (emoji não aparece no canvas do iPhone) e número centralizado
+ wood(g,6,6,58,26);crownIcon(g,21,19,9);g.textAlign="center";g.textBaseline="middle";g.font="17px 'Lilita One',sans-serif";g.fillStyle="#ff8a8a";g.strokeStyle=OUT;g.lineWidth=3;g.strokeText(G.e.crowns,46,20);g.fillText(G.e.crowns,46,20);g.textBaseline="alphabetic";
+ const crown=(x,y,n,col)=>{wood(g,x,y,40,40);crownIcon(g,x+20,y+14,9);g.textAlign="center";g.textBaseline="middle";g.font="16px 'Lilita One',sans-serif";g.fillStyle=col;g.strokeStyle=OUT;g.lineWidth=3;g.strokeText(n,x+20,y+30);g.fillText(n,x+20,y+30);g.textBaseline="alphabetic"};
  crown(W-46,250,G.e.crowns,"#ff8a8a");crown(W-46,350,G.p.crowns,"#7ac8ff");
 }
+function crownIcon(g,cx,cy,s){g.save();g.translate(cx,cy);g.beginPath();
+ g.moveTo(-s,s*.55);g.lineTo(-s,-s*.35);g.lineTo(-s*.5,s*.05);g.lineTo(0,-s*.6);g.lineTo(s*.5,s*.05);g.lineTo(s,-s*.35);g.lineTo(s,s*.55);g.closePath();
+ const gr=g.createLinearGradient(0,-s*.6,0,s*.55);gr.addColorStop(0,"#fff0a0");gr.addColorStop(1,"#e8a41a");g.fillStyle=gr;g.fill();g.lineWidth=1.6;g.strokeStyle="#2a170a";g.stroke();
+ g.fillStyle="#ff5a5a";for(const x of[-s,0,s]){g.beginPath();g.arc(x,x?-s*.4:-s*.65,s*.17,0,7);g.fill();g.stroke()}g.restore()}
 function wood(g,x,y,w,h){const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,"#8a5a30");gr.addColorStop(1,"#5a3818");g.fillStyle=gr;rr(g,x,y,w,h,7);g.fill();g.strokeStyle="#2a180a";g.lineWidth=2.5;g.stroke();g.strokeStyle="#c8945a55";g.lineWidth=1;rr(g,x+3,y+3,w-6,h-6,5);g.stroke()}
 function hud(){const a=G.p.axe;$("exfill").style.width=(a*10)+"%";$("exn").textContent=`AXÉ ${Math.floor(a)}/10`;renderHand()}
 // bot: escolhe defesa contra o 1º alvo; usa o índice certo da mão
