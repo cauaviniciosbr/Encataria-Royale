@@ -63,7 +63,7 @@ function poseMatrices(rig, P, root) {
   };
   return mat;
 }
-function drawRig(g, name, back, st, x, y, height, { flip = false, filter, alpha } = {}) {
+function drawRig(g, name, back, st, x, y, height, { flip = false, tint, alpha } = {}) {
   const rig = RIGS[name][back ? "b" : "f"],
     size = rigMetrics(rig),
     sc = height / size.h,
@@ -78,16 +78,14 @@ function drawRig(g, name, back, st, x, y, height, { flip = false, filter, alpha 
       .translate(0, -size.ground)
   );
   g.save();
-  if (filter) g.filter = filter;
   if (alpha != null) g.globalAlpha = alpha;
   for (const p of [...rig.parts].sort((a, b) => a.z - b.z)) {
-    const im = RIGIMG[p.img];
+    let im = RIGIMG[p.img];
     if (!im) continue;
     const far = rig.kind == "quad" && !back && /^leg[CD]/.test(p.id); // patas do lado de lá, mais escuras
-    if (far) g.filter = (filter && filter != "none" ? filter + " " : "") + "brightness(.7)";
+    if (far) im = tinted(im, "escura");
     g.setTransform(base.multiply(mat(p)));
-    g.drawImage(im, -p.piv[0], -p.piv[1]);
-    if (far) g.filter = filter || "none";
+    g.drawImage(tinted(im, tint), -p.piv[0], -p.piv[1]);
   }
   g.restore();
 }

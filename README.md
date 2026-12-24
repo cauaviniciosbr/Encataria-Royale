@@ -32,9 +32,10 @@ Cada função existe em um lugar só. Os arquivos carregam na ordem do número.
 | `12_bot.js` | Estratégia e níveis do bot |
 | `13_desenho_batalha.js`, `14_controles.js` | Desenho do campo; mão, Âncora, arrastar e área de jogo |
 | `15_tutorial.js` a `18_emotes.js` | Tutorial, missões, Arraial e emotes |
-| `19_menu.js` a `25_desistir.js` | Lobby, cartas, baús, Pajé, Feira, configurações e desistir |
+| `19_menu.js` a `26_backup.js` | Lobby, cartas, baús, Pajé, Feira, configurações, desistir e backup |
 
 **Para mexer:**
 - Valor de carta: `01_dados.js`. Mecânica especial: `11_lendas.js`.
 - Carta nova: uma linha em `CARDS`, a imagem em `img/` e, se tiver poder, uma entrada em `LENDAS`.
 - Depois de qualquer mudança: `python3 ferramentas/gerar_sw.py .`, para o jogo instalado receber a atualização.
+- **Opções de teste:** 5 toques no título "Configurações" mostram baús rápidos e todas as cartas liberadas.

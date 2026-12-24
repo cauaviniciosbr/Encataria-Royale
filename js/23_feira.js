@@ -48,9 +48,14 @@ function feiraNova() {
   S.feira = { dia, ofertas, gift: g.length ? pick(g).n : null, giftOk: false };
   save();
 }
+const feiraOfertaOk = o => {
+  const c = o && C(o.n),
+    precos = o && { ouro: FEIRA.ouro, mui: FEIRA.mui }[o.m];
+  return !!(c && precos && precos[c.r] && Number.isInteger(o.k) && o.k >= 0);
+};
 function feiraOk() {
   const F = S.feira;
-  if (!F || F.dia != today() || !Array.isArray(F.ofertas) || !F.ofertas.every(o => C(o.n)) || (F.gift && !C(F.gift))) feiraNova();
+  if (!F || F.dia != today() || !Array.isArray(F.ofertas) || !F.ofertas.every(feiraOfertaOk) || (F.gift && !C(F.gift))) feiraNova();
   return S.feira;
 }
 function feiraPreco(o) {

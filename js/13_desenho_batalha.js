@@ -140,9 +140,8 @@ function drawTower(g, t) {
       w = king ? Math.min(84, (tall * im.width) / im.height) : (tall * im.width) / im.height,
       h = (w * im.height) / im.width;
     if (king) base = t.y + h / 2 + 2; // Oca centralizada no terreiro
-    g.filter = king && !t.active ? "saturate(.6)" : t.hit > 0 ? "brightness(1.8)" : "none";
-    g.drawImage(im, t.x - w / 2, base - h, w, h);
-    g.filter = "none";
+    const tint = t.hit > 0 ? "clarao" : king && !t.active ? "apagada" : null;
+    g.drawImage(tinted(im, tint), t.x - w / 2, base - h, w, h);
     top = king ? t.y - h / 2 - 6 : t.y - h + 2;
   }
   const my = king ? base + 1 : t.y + 12; // seta com a cor do time
@@ -267,7 +266,7 @@ function drawStatusIcons(g, u, y0) {
   ic.forEach(([s, col], i) => strokedText(g, s, u.x + (i - (ic.length - 1) / 2) * 12, y0 - 4 + Math.sin(G.t * 6 + i) * 1.5, col));
   g.restore();
 }
-const bodyFilter = (u, bright) => (u.hit > 0 ? `brightness(${bright})` : u.stun > 0 ? "grayscale(.6)" : "none");
+const bodyTint = u => (u.hit > 0 ? "clarao" : u.stun > 0 ? "cinza" : null);
 // os dois devolvem a altura do desenho
 function drawRigUnit(g, u, y, alpha) {
   const k = u.atkT0 == null ? 1 : (G.t - u.atkT0) / 0.5,
@@ -280,7 +279,7 @@ function drawRigUnit(g, u, y, alpha) {
         : u._walk > 0 && u.stun <= 0
           ? { mode: "walk", t: G.t, ph: u._step }
           : { mode: "idle", t: G.t + u._seed };
-  drawRig(g, u.c.n, u.side == "p", st, u.x, y, h, { flip: !!u._left, alpha, filter: bodyFilter(u, 1.9) });
+  drawRig(g, u.c.n, u.side == "p", st, u.x, y, h, { flip: !!u._left, alpha, tint: bodyTint(u) });
   return h * 1.02;
 }
 function drawStripUnit(g, u, y, alpha, moving) {
@@ -296,8 +295,7 @@ function drawStripUnit(g, u, y, alpha, moving) {
   g.globalAlpha = alpha;
   g.translate(u.x, y);
   if (left) g.scale(-1, 1);
-  g.filter = bodyFilter(u, 2.2);
-  drawStripBody(g, kind, im, w, h, G.t + u._seed, k, moving, alpha);
+  drawStripBody(g, kind, tinted(im, bodyTint(u)), w, h, G.t + u._seed, k, moving, alpha);
   g.restore();
   if (kind == "boitata" && Math.random() < 0.35)
     G.parts.push({

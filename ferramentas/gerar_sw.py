@@ -2,12 +2,12 @@
 import os, sys, json, hashlib, re
 D = sys.argv[1]
 files = ['index.html', 'manifest.webmanifest']
-for sub in ('css', 'js', 'img'):
+for sub in ('css', 'js', 'img', 'fonts'):
     for r, _, ff in os.walk(os.path.join(D, sub)):
-        files += [os.path.relpath(os.path.join(r, f), D) for f in ff]
+        files += [os.path.relpath(os.path.join(r, f), D) for f in ff if not f.endswith('.txt')]
 files.sort()
 page = open(os.path.join(D, 'index.html'), encoding='utf-8').read()
-missing = [f for f in files if f.startswith(('js/', 'css/')) and f'"{f}"' not in page] + [f for f in re.findall(r'(?:src|href)="((?:js|css|img)/[^"]+)"', page) if f not in files]
+missing = [f for f in files if f.startswith(('js/', 'css/')) and f'"{f}"' not in page] + [f for f in re.findall(r'(?:src|href)="((?:js|css|img|fonts)/[^"]+)"', page) if f not in files]
 assert not missing, f'index.html e pastas não batem: {missing}'
 sha = hashlib.sha1()
 for f in files: sha.update(open(os.path.join(D, f), 'rb').read())
@@ -32,8 +32,8 @@ self.addEventListener("fetch", e => {
     return res;
   };
   const saved = () => caches.match(e.request, { ignoreSearch: true });
-  // imagens: primeiro o que está guardado; código e página: primeiro a rede, para receber atualizações
-  if (/\\.(webp|png)$/.test(new URL(e.request.url).pathname)) e.respondWith(saved().then(r => r || fetch(e.request).then(keep)));
+  // imagens e fontes: primeiro o que está guardado; código e página: primeiro a rede, para receber atualizações
+  if (/\\.(webp|png|woff2)$/.test(new URL(e.request.url).pathname)) e.respondWith(saved().then(r => r || fetch(e.request).then(keep)));
   else e.respondWith(fetch(e.request).then(keep).catch(saved));
 });
 ''' % (sha.hexdigest()[:10], json.dumps(['./'] + files, ensure_ascii=False)))

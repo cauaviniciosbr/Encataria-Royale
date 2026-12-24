@@ -12,6 +12,11 @@ const SWITCHES = [
       v ? bgmStart() : bgmStop();
     }
   ],
+  ["cb", "Modo daltônico", "área de jogo em azul e laranja, com listras"],
+  ["shk", "Tremor de tela", "desligue se o movimento incomodar"]
+];
+// só para testar: aparecem com 5 toques no título "Configurações"
+const TEST_SWITCHES = [
   ["fast", "Modo teste dos baús", "tempos ÷ 360 (3 h = 30 s)", () => renderSlots()],
   [
     "unlockAll",
@@ -21,19 +26,21 @@ const SWITCHES = [
       if (!v) dropLockedCards();
       renderPage();
     }
-  ],
-  ["cb", "Modo daltônico", "área de jogo em azul e laranja, com listras"],
-  ["shk", "Tremor de tela", "desligue se o movimento incomodar"]
+  ]
 ];
+let testMode = false;
 $("gearBtn").onclick = openSettings;
 function openSettings() {
   const action = (id, cls, label, t, s, style = "") =>
     `<div class="setRow" style="${style}"><div>${t}<small id="${id}Txt">${s}</small></div><button class="btn ${cls}" id="${id}">${label}</button></div>`;
-  $("mSetBox").innerHTML = `<h3>Configurações</h3>
+  const showTest = testMode || S.fast || S.unlockAll,
+    switches = showTest ? [...SWITCHES, ...TEST_SWITCHES] : SWITCHES;
+  $("mSetBox").innerHTML = `<h3 id="setTitle">Configurações</h3>
  <div class="setRow"><div>Nome</div><input type="text" id="setName" maxlength="18" value="${escapeHtml(S.name)}" autocomplete="off" spellcheck="false"></div>
- ${SWITCHES.map(([k, t, s]) => `<div class="setRow"><div>${t}<small>${s}</small></div><div class="sw ${S[k] ? "on" : ""}" data-k="${k}" role="switch" aria-checked="${S[k]}"></div></div>`).join("")}
+ ${switches.map(([k, t, s]) => `<div class="setRow"><div>${t}<small>${s}</small></div><div class="sw ${S[k] ? "on" : ""}" data-k="${k}" role="switch" aria-checked="${S[k]}"></div></div>`).join("")}
  ${action("setTut", "g", "Refazer", "Tutorial", "refaz a primeira partida guiada")}
  ${action("setInst", "y", "Instalar", "Instalar no celular", "abre como app, em tela cheia")}
+ ${action("setBkp", "g", "Abrir", "Backup do progresso", "guardar ou levar para outro aparelho")}
  ${action("setLab", "g", "Abrir", "Laboratório de animações", "os 13 esqueletos 2D, de frente e de costas")}
  ${action("setReset", "r", "Apagar", "Apagar todo o progresso", "troféus, cartas, baús e ouro", "border:none")}
  <div class="mrow"><button class="btn" id="setX">Fechar</button></div>`;
@@ -54,7 +61,7 @@ function openSettings() {
       el =>
         (el.onclick = () => {
           const k = el.dataset.k,
-            change = SWITCHES.find(s => s[0] == k)[3];
+            change = switches.find(s => s[0] == k)[3];
           S[k] = !S[k];
           el.classList.toggle("on", S[k]);
           el.setAttribute("aria-checked", S[k]);
@@ -68,6 +75,14 @@ function openSettings() {
     closeModal("mSet");
     toast("O tutorial começa na próxima batalha");
   };
+  let taps = 0;
+  $("setTitle").onclick = () => {
+    if (showTest || ++taps < 5) return;
+    testMode = true;
+    toast("Opções de teste liberadas");
+    openSettings();
+  };
+  $("setBkp").onclick = openBackup;
   $("setInst").onclick = installApp;
   $("setLab").onclick = () => {
     closeModal("mSet");

@@ -1,10 +1,12 @@
 // Salvamento em localStorage["er3"]: valores iniciais, leitura e correção de saves antigos
 "use strict";
+const SAVE_VERSION = 6;
 let S;
 function fresh() {
   const col = {};
   for (const c of CARDS) col[c.n] = { lv: 1, cp: 0 };
   return {
+    v: SAVE_VERSION,
     name: "Encantado",
     tro: 0,
     gold: 100,
@@ -16,7 +18,7 @@ function fresh() {
     slots: [null, null, null, null, null],
     paje: 1,
     pajeDay: "",
-    fast: true,
+    fast: false, // testes: baús 360 vezes mais rápidos
     sfx: true,
     bgm: true,
     shk: true,
@@ -49,6 +51,10 @@ function sanitize() {
   S.name = typeof S.name == "string" && S.name.trim() ? S.name.slice(0, 18) : F.name;
   if (typeof S.unlockAll != "boolean") S.unlockAll = !!S.testeRig; // saves da v3 tinham o modo de teste ligado
   if (typeof S.tutDone != "boolean") S.tutDone = S.wins > 0 || S.tro > 0;
+  // até a versão 5 o modo teste dos baús vinha ligado para todo mundo
+  const leavingTest = !(S.v >= 6) && S.fast !== false;
+  if (leavingTest) S.fast = false;
+  S.v = SAVE_VERSION;
   for (const k of ["fast", "sfx", "bgm", "shk", "cb"]) if (typeof S[k] != "boolean") S[k] = F[k];
   if (typeof S.col != "object" || !S.col) S.col = {};
   for (const c of CARDS) {
@@ -61,8 +67,14 @@ function sanitize() {
   const slots = Array.isArray(S.slots) ? S.slots : [];
   S.slots = F.slots.map((_, i) => {
     const s = slots[i];
-    return s && CHESTS[s.k] ? { k: s.k, t: int(s.t, Date.now()) } : null;
+    if (!s || !CHESTS[s.k]) return null;
+    const t = int(s.t, Date.now()),
+      wasReady = leavingTest && Date.now() - t >= CHESTS[s.k].h * 10000; // já estava pronto no modo teste
+    return { k: s.k, t: wasReady ? 0 : t };
   });
+  if (S.ev) S.ev = { fitas: int(S.ev.fitas, 0), arca: int(S.ev.arca, 0), emote: int(S.ev.emote, 0), jogos: int(S.ev.jogos, 0) };
+  if (S.mis && Array.isArray(S.mis.list)) S.mis.list = S.mis.list.map(m => ({ id: m && m.id, p: int(m && m.p, 0), c: int(m && m.c, 0) }));
+  else S.mis = null;
   for (const k of ["testeRig", "v4", "seen"]) delete S[k];
 }
 load();

@@ -82,10 +82,44 @@ function spriteOf(c, side) {
   return IM[`u_${s}_${side == "p" && BACKS.has(s) ? "b" : "f"}`] || IM[`u_${s}_f`];
 }
 
-const cardCache = {};
-function clearCardCache() {
-  for (const k in cardCache) delete cardCache[k];
+// ---------- variações de cor ----------
+// feitas com composição, e não com ctx.filter, que o Safari do iPhone não tem
+const TINTS = {
+  clarao: (g, im) => {
+    // levou dano: soma a imagem com ela mesma
+    g.globalCompositeOperation = "lighter";
+    g.drawImage(im, 0, 0);
+  },
+  cinza: g => tintFill(g, "saturation", "#808080", 0.6), // atordoado
+  apagada: g => tintFill(g, "saturation", "#808080", 0.4), // Oca dormindo
+  escura: g => tintFill(g, "source-atop", "#000", 0.3) // patas do lado de lá
+};
+function tintFill(g, mode, color, alpha) {
+  g.globalCompositeOperation = mode;
+  g.globalAlpha = alpha;
+  g.fillStyle = color;
+  g.fillRect(0, 0, g.canvas.width, g.canvas.height);
 }
+const tintCache = new WeakMap(); // imagem -> { nome da variação: canvas }
+function tinted(im, name) {
+  if (!name || !im) return im;
+  let made = tintCache.get(im);
+  if (!made) tintCache.set(im, (made = {}));
+  if (made[name]) return made[name];
+  const c = document.createElement("canvas");
+  c.width = im.width;
+  c.height = im.height;
+  const g = c.getContext("2d");
+  g.drawImage(im, 0, 0);
+  TINTS[name](g, im);
+  // devolve a transparência original
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = "destination-in";
+  g.drawImage(im, 0, 0);
+  return (made[name] = c);
+}
+
+const cardCache = {};
 function cardCanvas(c, lv) {
   const k = c.n + "|" + lv;
   if (cardCache[k]) return cardCache[k];

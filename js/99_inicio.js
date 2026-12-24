@@ -1,13 +1,8 @@
-// Início: carrega as imagens e abre o menu
+// Início: carrega imagens e fontes e abre o menu
 "use strict";
-preload().then(() => {
-  clearCardCache();
+// o canvas não espera as fontes: sem isto as primeiras cartas sairiam com a letra errada
+const loadFonts = () => Promise.all(['16px "Lilita One"', "800 14px Nunito"].map(f => document.fonts.load(f, "Axé"))).catch(() => {});
+Promise.all([preload(), loadFonts()]).then(() => {
   $("loading").style.display = "none";
   renderPage();
 });
-// as cartas são desenhadas com as fontes do jogo: refaz quando elas chegam
-if (document.fonts)
-  document.fonts.ready.then(() => {
-    clearCardCache();
-    if (!G) renderPage();
-  });
