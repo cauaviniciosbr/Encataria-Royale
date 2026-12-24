@@ -119,7 +119,7 @@ function renderPaje(){
 }
 
 // ---------- batalha: posições casadas com o desenho das arenas ----------
-const TY={eK:122,eS:166,pS:474,pK:518}; // Ocas centradas no recorte de terra do caminho
+const TY={eK:130,eS:166,pS:474,pK:518};   // Ocas no centro do terreiro de terra de cada lado
 function startBattle(){
  const ai=arenaOf(S.tro);
  const botPool=shuffle(CARDS.filter(c=>c.a<=ai+1).map(c=>c.n)).slice(0,8);
@@ -205,13 +205,16 @@ function drawTower(g,t,ai){
  let key=t.kind=="king"?set[1]:set[0]+(mine?"_b":"_f");const im=IM[key];
  const hgt=t.kind=="king"?(key=="t_oca"?58:78):72;
  g.save();
- g.fillStyle="#0006";g.beginPath();g.ellipse(t.x,t.y+6,t.kind=="king"?36:22,t.kind=="king"?11:8,0,0,7);g.fill();
+ const K=t.kind=="king";
+ if(!K){g.fillStyle="#0006";g.beginPath();g.ellipse(t.x,t.y+6,22,8,0,0,7);g.fill()}   // a Oca não tem sombra: fica no chão de terra da arte
+ let base=t.y+10;
  if(im){let w=hgt*im.width/im.height;if(t.kind=="king"&&w>84){w=84}const h=w*im.height/im.width;
   if(t.hit>0)g.filter="brightness(1.8)";if(t.kind=="king"&&!t.active)g.filter="saturate(.6)";
-  g.drawImage(im,t.x-w/2,t.y+10-h,w,h);g.filter="none";t._h=h}
+  if(K)base=t.y+h/2+2;   // Oca centralizada no terreiro (o ponto da torre é o centro do terreiro)
+  g.drawImage(im,t.x-w/2,base-h,w,h);g.filter="none";t._h=K?h/2+8:h}
  // marcador do time
- g.fillStyle=mine?"#2f7ae0":"#e03a3a";g.strokeStyle=OUT;g.lineWidth=2;g.beginPath();g.moveTo(t.x-7,t.y+12);g.lineTo(t.x+7,t.y+12);g.lineTo(t.x,t.y+19);g.closePath();g.fill();g.stroke();
- if(t.kind=="king"&&!t.active){g.font="bold 13px Nunito,sans-serif";g.fillStyle="#fff";g.strokeStyle=OUT;g.lineWidth=3;g.textAlign="center";g.strokeText("z z",t.x+26,t.y-(t._h||50)+12);g.fillText("z z",t.x+26,t.y-(t._h||50)+12)}
+ g.fillStyle=mine?"#2f7ae0":"#e03a3a";g.strokeStyle=OUT;g.lineWidth=2;const my=K?base+1:t.y+12;g.beginPath();g.moveTo(t.x-7,my);g.lineTo(t.x+7,my);g.lineTo(t.x,my+7);g.closePath();g.fill();g.stroke();
+ if(t.kind=="king"&&!t.active){g.font="bold 13px Nunito,sans-serif";g.fillStyle="#fff";g.strokeStyle=OUT;g.lineWidth=3;g.textAlign="center";g.textAlign="left";const zy=t.y-(t._h||50)+7;g.strokeText("z z",t.x+33,zy);g.fillText("z z",t.x+33,zy)}
  if(t.hp<t.max*.5&&t.max>1&&G&&Math.random()<.12)G.parts.push({x:t.x+(Math.random()-.5)*16,y:t.y-(t._h||60)*.7,vx:0,vy:-22,t:.9,col:"#3338",r:6});
  g.restore();
  if(t.max>1&&G){const w=t.kind=="king"?58:46,y=t.y-(t._h||60)+2;
