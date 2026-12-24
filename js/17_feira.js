@@ -34,7 +34,7 @@ function feiraMax(o){const c=cardBy(o.n);return(o.m=="ouro"?FEIRA.ouro:FEIRA.mui
 function feiraBadge(){const f=feiraOk();return f.gift&&!f.giftOk}
 function feiraNav(){const b=document.querySelector('#nav button[data-p="pgFeira"]');if(!b)return;
  let d=b.querySelector(".bdg");if(feiraBadge()){if(!d)b.insertAdjacentHTML("beforeend",`<div class="bdg g">!</div>`)}else if(d)d.remove()}
-function feiraFalta(){const n=new Date(),a=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+1)),m=Math.max(0,Math.round((a-n)/60000));
+function feiraFalta(){const n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),m=Math.max(0,Math.round((a-n)/60000));
  return m>=60?`${Math.floor(m/60)}h ${m%60}min`:`${m}min`}
 function feiraTile(c,extra,botao){
  const st=S.col[c.n],R=RAR[c.r],mx=st.lv>=R.max,need=mx?0:UPG[c.r][st.lv-1][0];
@@ -51,7 +51,7 @@ function renderFeira(){
  f.ofertas.forEach((o,i)=>{if(o.m!="ouro")return;h+=feiraOffer(o,i)});
  h+=`</div><div class="fsec">Oferta do Encantado</div><div class="fgrid">`;
  f.ofertas.forEach((o,i)=>{if(o.m!="mui")return;h+=feiraOffer(o,i)});
- h+=`</div><div class="note">Cartas por ouro ficam mais caras a cada cópia comprada no dia. Só aparecem cartas já liberadas que ainda podem evoluir. As ofertas mudam todo dia às 21h (horário de Brasília).</div>`;
+ h+=`</div><div class="note">Cartas por ouro ficam mais caras a cada cópia comprada no dia. Só aparecem cartas já liberadas que ainda podem evoluir. As ofertas mudam todo dia à meia-noite.</div>`;
  el.innerHTML=h;
  el.querySelectorAll("canvas[data-c]").forEach(cv=>{const c=cardBy(cv.dataset.c);cv.getContext("2d").drawImage(cardCanvas(c,S.col[c.n].lv),0,0);
   cv.parentElement.onclick=()=>cardModal(c,S.deck.includes(c.n))});

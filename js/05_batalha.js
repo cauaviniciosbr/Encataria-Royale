@@ -96,10 +96,17 @@ function update(dt){
   else{u.locked=false;moveTo(u,t.x,t.y,dt)}
  }
  // separação
+ // contorna obstáculos fixos (torres e construções): sem isto a unidade que nasce
+ // exatamente atrás de uma torre ou construção fica empurrando-a para sempre
+ function slideAround(u,o,dt){if(u.dep>0||u.stun>0||!u.c)return;const g=u.tgt&&u.tgt!=o?u.tgt:laneTarget(u);if(!g||g==o)return;
+  const nx=(u.x-o.x),ny=(u.y-o.y),nd=Math.hypot(nx,ny)||.01,gx=g.x-u.x,gy=g.y-u.y;
+  if((gx*nx+gy*ny)/nd>=0)return;   // o alvo não está atrás do obstáculo
+  let tx=-ny/nd,ty=nx/nd,dot=gx*tx+gy*ty;if(Math.abs(dot)<1e-3)dot=(o.x<W/2?-1:1)*tx||1;
+  const k=Math.sign(dot)*SPD[u.c.sp]*.9*dt;u.x+=tx*k;u.y+=ty*k}
  const mob=G.ents.filter(e=>!e.tower&&e.hp>0);
- for(let i=0;i<mob.length;i++)for(let j=i+1;j<mob.length;j++){const a=mob[i],b=mob[j];if(a.air!=b.air)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,m=(a.r+b.r)*.85;if(d<m){const p=(m-d)/2,wa=a.bld?0:b.bld?1:a.r>b.r*1.5?.2:b.r>a.r*1.5?.8:.5;a.x-=dx/d*p*2*(1-wa)*(a.bld?0:1);a.y-=dy/d*p*2*(1-wa)*(a.bld?0:1);b.x+=dx/d*p*2*wa*(b.bld?0:1);b.y+=dy/d*p*2*wa*(b.bld?0:1)}}
+ for(let i=0;i<mob.length;i++)for(let j=i+1;j<mob.length;j++){const a=mob[i],b=mob[j];if(a.air!=b.air)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,m=(a.r+b.r)*.85;if(d<m){const p=(m-d)/2,wa=a.bld?0:b.bld?1:a.r>b.r*1.5?.2:b.r>a.r*1.5?.8:.5;a.x-=dx/d*p*2*(1-wa)*(a.bld?0:1);a.y-=dy/d*p*2*(1-wa)*(a.bld?0:1);b.x+=dx/d*p*2*wa*(b.bld?0:1);b.y+=dy/d*p*2*wa*(b.bld?0:1);if(a.bld&&!b.bld)slideAround(b,a,dt);else if(b.bld&&!a.bld)slideAround(a,b,dt)}}
  // não entra nas torres nem no rio
- for(const u of mob){if(u.bld)continue;for(const t of G.ents){if(!t.tower||t.hp<=0)continue;const dx=u.x-t.x,dy=u.y-t.y,d=Math.hypot(dx,dy)||.01,m=t.r+u.r*.8;if(d<m&&!u.air){u.x=t.x+dx/d*m;u.y=t.y+dy/d*m}}
+ for(const u of mob){if(u.bld)continue;for(const t of G.ents){if(!t.tower||t.hp<=0)continue;const dx=u.x-t.x,dy=u.y-t.y,d=Math.hypot(dx,dy)||.01,m=t.r+u.r*.8;if(d<m&&!u.air){u.x=t.x+dx/d*m;u.y=t.y+dy/d*m;slideAround(u,t,dt)}}
   if(!u.air&&Math.abs(u.y-RIVER)<14&&Math.abs(u.x-BRX[0])>20&&Math.abs(u.x-BRX[1])>20){u.y=u.y>RIVER?RIVER+14:RIVER-14}
   u.x=Math.max(8,Math.min(W-8,u.x));u.y=Math.max(10,Math.min(H-10,u.y))}
  // mortes

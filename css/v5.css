@@ -72,3 +72,8 @@
 .fgift{display:flex;gap:12px;align-items:center;padding:10px 12px}
 .fgift .fo{width:96px;flex:none}
 .fgtx{flex:1;display:flex;flex-direction:column;gap:6px;align-items:flex-start;color:#3a2414}
+/* celular deitado: o jogo é vertical, avisa para girar */
+#rotHint{display:none}
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+ #rotHint{display:flex;position:fixed;inset:0;z-index:9999;background:#1a2a14;color:#fff3d0;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:"Lilita One";font-size:22px;text-align:center}
+ #rotHint div{font-size:54px}}

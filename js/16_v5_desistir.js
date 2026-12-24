@@ -18,3 +18,7 @@ const SVG_FLAG=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v19" st
 // enquanto a pergunta está aberta, a partida fica parada
 const _update5q=update;
 update=function(dt){if(G&&G.pause5)return;_update5q(dt)};
+// celular deitado: pausa a partida enquanto o aviso de girar estiver na tela
+const rotMQ=window.matchMedia("(orientation:landscape) and (max-height:500px) and (pointer:coarse)");
+const _update5r=update;
+update=function(dt){if(G&&rotMQ.matches)return;_update5r(dt)};

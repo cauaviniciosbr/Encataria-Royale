@@ -71,4 +71,5 @@ function cardModal(c,inDeck){
 let pendingIn=null;
 $("pgCards").addEventListener("click",e=>{if(!pendingIn)return;const dg=$("dg");if(!dg||!dg.contains(e.target))return;const i=[...dg.children].indexOf(e.target.closest(".cc"));if(i<0)return;e.stopPropagation();S.deck[i]=pendingIn;pendingIn=null;save();$("mCard").classList.remove("on");renderCards()},true);
 // ---------- pajé ----------
-const today=()=>new Date().toISOString().slice(0,10);
+// dia local do aparelho (antes era UTC: no Brasil o dia "virava" às 21h)
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
