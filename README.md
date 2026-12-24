@@ -15,3 +15,26 @@ Depois da primeira abertura, funciona sem internet.
 - `js/` — dados, batalha, arte, esqueletos 2D, lendas, bot, tutorial, missões/evento/emotes, acessibilidade
 - `img/` — arenas, cartas, sprites, peças dos esqueletos, ícones
 - `manifest.webmanifest` e `sw.js` — app instalável e modo sem internet
+
+## Mapa do código
+
+Cada função existe em um lugar só. Os arquivos carregam na ordem do número.
+
+| Arquivo | O que tem |
+|---|---|
+| `01_dados.js` | Arenas, raridades, evolução, baús e as 24 cartas (já com os valores de equilíbrio) |
+| `02_util.js`, `03_salvamento.js` | Atalhos gerais; progresso salvo e correção de saves antigos |
+| `04_audio.js`, `05_imagens.js` | Sons gerados na hora; imagens e desenho das cartas |
+| `06_esqueletos_dados.js`, `07_esqueletos.js`, `08_animacoes.js` | Peças dos personagens, poses e animação por tiras |
+| `09_batalha.js` | Começo da partida, um quadro do jogo (`update`) e resultado |
+| `10_combate.js` | Tropas, movimento, ataque, dano e feitiços |
+| `11_lendas.js` | Tabela com a mecânica especial de cada personagem |
+| `12_bot.js` | Estratégia e níveis do bot |
+| `13_desenho_batalha.js`, `14_controles.js` | Desenho do campo; mão, Âncora, arrastar e área de jogo |
+| `15_tutorial.js` a `18_emotes.js` | Tutorial, missões, Arraial e emotes |
+| `19_menu.js` a `25_desistir.js` | Lobby, cartas, baús, Pajé, Feira, configurações e desistir |
+
+**Para mexer:**
+- Valor de carta: `01_dados.js`. Mecânica especial: `11_lendas.js`.
+- Carta nova: uma linha em `CARDS`, a imagem em `img/` e, se tiver poder, uma entrada em `LENDAS`.
+- Depois de qualquer mudança: `python3 ferramentas/gerar_sw.py .`, para o jogo instalado receber a atualização.

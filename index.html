@@ -6,7 +6,6 @@
 <title>Encantaria Royale</title>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/estilo.css">
-<link rel="stylesheet" href="css/v5.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a170a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -24,6 +23,7 @@
    <div class="pill"><b>🏆</b><span id="tTro">0</span></div>
    <div class="pill"><img src="img/i_ouro.webp"><span id="tGold">0</span></div>
    <div class="pill"><img src="img/i_mui.webp"><span id="tMui">0</span></div>
+   <button class="gear" id="gearBtn" title="Configurações" aria-label="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f3e2bd" stroke="#120a04" stroke-width="1" d="M10.3 2h3.4l.5 2.6a7.5 7.5 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.5 7.5 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.5 7.5 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.5 7.5 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.2" fill="#3c2a1a" stroke="#120a04"/></svg></button>
   </div>
   <div id="pages">
    <div class="page" id="pgFeira"></div>
@@ -39,10 +39,14 @@
   </div>
  </div>
  <div class="scr" id="battle">
-  <div id="bv"><canvas id="cv"></canvas><div id="banner"></div></div>
+  <div id="bv"><canvas id="cv"></canvas><div id="banner"></div>
+   <div id="tut"><div id="tutTxt"></div><div class="tutRow"><span id="tutDots"></span><button class="btn" id="tutSkip">Pular tutorial</button></div></div>
+   <button id="emoBtn" aria-label="Emotes">💬</button><div id="emoPanel"></div>
+   <button id="quitBtn" aria-label="Desistir da partida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v19" stroke="#f3e2bd" stroke-width="2.4" stroke-linecap="round"/><path d="M6 4h12l-3 4 3 4H6z" fill="#fff" stroke="#2a170a" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
+  </div>
   <div id="bb">
    <div id="hand"></div>
-   <div id="exr"><div id="exbar"><div id="exfill"></div><span id="exn">AXÉ 5/10</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button id="ancBtn"></button></div>
+   <div id="exr"><div id="exbar"><div id="exfill"></div><span id="exn">AXÉ 5/10</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
   </div>
   <canvas id="fly"></canvas>
   <div id="result">
@@ -54,27 +58,40 @@
  </div>
  <div class="modal" id="mCard"><div class="mbox" id="mCardBox"></div></div>
  <div class="modal" id="mChest"><div class="mbox" id="mChestBox"></div></div>
+ <div class="modal" id="mSet"><div class="mbox tall" id="mSetBox"></div></div>
+ <div class="modal" id="mRoad"><div class="mbox tall" id="mRoadBox"></div></div>
+ <div class="modal" id="mQuit"><div class="mbox"><h3>Desistir da partida?</h3><div id="quitTxt" style="font-weight:700;font-size:14px;line-height:1.4"></div>
+  <div class="mrow"><button class="btn g" id="quitNo">Continuar jogando</button><button class="btn r" id="quitYes">Desistir</button></div></div></div>
+ <div id="tutHand">👆</div>
  <div id="chestOpen"><div class="disp" id="coTitle" style="font-size:26px"></div><div id="coCard"></div><div id="coInfo" style="font-weight:800"></div><div class="note" id="coHint">toque para continuar</div></div>
  <div class="toast" id="toast"></div>
  <div id="loading">Carregando a mata…</div>
 </div>
 <script src="js/01_dados.js"></script>
-<script src="js/02_salvamento.js"></script>
-<script src="js/03_util_desenho.js"></script>
-<script src="js/04_menu.js"></script>
-<script src="js/05_batalha.js"></script>
-<script src="js/06_arte.js"></script>
-<script src="js/07_esqueleto_v31.js"></script>
-<script src="js/08_esqueletos_v32.js"></script>
-<script src="js/09_polimento_v4.js"></script>
-<script src="js/10_v5_lendas.js"></script>
-<script src="js/11_v5_animacoes.js"></script>
-<script src="js/12_v5_bot.js"></script>
-<script src="js/13_v5_tutorial.js"></script>
-<script src="js/14_v5_missoes_evento_emotes.js"></script>
-<script src="js/15_v5_acessibilidade_app.js"></script>
-<script src="js/16_v5_desistir.js"></script>
-<script src="js/17_feira.js"></script>
+<script src="js/02_util.js"></script>
+<script src="js/03_salvamento.js"></script>
+<script src="js/04_audio.js"></script>
+<script src="js/05_imagens.js"></script>
+<script src="js/06_esqueletos_dados.js"></script>
+<script src="js/07_esqueletos.js"></script>
+<script src="js/08_animacoes.js"></script>
+<script src="js/09_batalha.js"></script>
+<script src="js/10_combate.js"></script>
+<script src="js/11_lendas.js"></script>
+<script src="js/12_bot.js"></script>
+<script src="js/13_desenho_batalha.js"></script>
+<script src="js/14_controles.js"></script>
+<script src="js/15_tutorial.js"></script>
+<script src="js/16_missoes.js"></script>
+<script src="js/17_arraial.js"></script>
+<script src="js/18_emotes.js"></script>
+<script src="js/19_menu.js"></script>
+<script src="js/20_cartas.js"></script>
+<script src="js/21_baus.js"></script>
+<script src="js/22_paje.js"></script>
+<script src="js/23_feira.js"></script>
+<script src="js/24_configuracoes.js"></script>
+<script src="js/25_desistir.js"></script>
 <script src="js/99_inicio.js"></script>
 </body>
 </html>
