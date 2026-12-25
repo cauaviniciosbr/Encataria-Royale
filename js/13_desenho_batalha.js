@@ -141,7 +141,8 @@ function drawTower(g, t) {
       h = (w * im.height) / im.width;
     if (king) base = t.y + h / 2 + 2; // Oca centralizada no terreiro
     const tint = t.hit > 0 ? "clarao" : king && !t.active ? "apagada" : null;
-    g.drawImage(tinted(im, tint), t.x - w / 2, base - h, w, h);
+    const kick = kickOf(t);
+    g.drawImage(tinted(im, tint), t.x - w / 2 + kick.x, base - h + kick.y, w, h);
     top = king ? t.y - h / 2 - 6 : t.y - h + 2;
   }
   const my = king ? base + 1 : t.y + 12; // seta com a cor do time
@@ -179,25 +180,71 @@ function drawUnit(g, u) {
     rig = RIGS[c.n],
     team = TEAM[u.side],
     foot = u.y + u.r * 0.55,
-    air = u.air ? (rig ? 14 : 18) : 0,
-    moved = trackMotion(u);
+    air = u.air ? (rig ? 14 : 18) : 0;
+  trackMotion(u);
+  const come = entranceOf(u),
+    beat = u.dep > 0 ? null : unitBeat(u),
+    aim = beat || u._aimed ? aimOf(u) : null,
+    kick = kickOf(u);
+  impactOnce(u, beat, aim);
+  // o corpo recua na preparação e avança no golpe
+  const go = beat && aim && !u.bld ? (STRIKES[c.n] || NO_STRIKE).go : 0,
+    push = go ? go * (beat.b - 0.4 * beat.a) : 0,
+    x = u.x + kick.x + (aim ? aim.x * push : 0),
+    dy = kick.y + (aim ? aim.y * push * 0.8 : 0);
+  // sombra e cor do time; quem está no ar tem a sombra menor
+  const near = come ? come.shadow : 1;
   g.beginPath();
-  g.ellipse(u.x, foot, u.r * (rig ? 1.1 : 1.05), u.r * (rig ? 0.4 : 0.38), 0, 0, 7);
+  g.ellipse(x, foot + dy, u.r * (rig ? 1.1 : 1.05) * near, u.r * (rig ? 0.4 : 0.38) * near, 0, 0, 7);
   g.fillStyle = "#0006";
   g.fill();
   g.strokeStyle = team.ring;
   g.lineWidth = 2;
   g.stroke();
-  const y = foot - air - (u.dep > 0 ? u.dep * 60 : 0),
-    alpha = u.dep > 0 ? Math.max(0.3, 1 - u.dep) : 1;
-  const tall = rig ? drawRigUnit(g, u, y, alpha) : drawStripUnit(g, u, y, alpha, moved);
+  if (come && come.behind) come.behind(g, u, foot);
+  if (beat && aim && !u.bld && Math.abs(aim.x) > 0.25) u._left = aim.x < 0; // olha para quem ataca
+  const st = {
+    t: G.t + u._seed,
+    walk: u._w,
+    ph: u._step,
+    beat,
+    n: u._n || 0,
+    hurt: hurtOf(u),
+    fall: come ? come.fall : 0
+  };
+  const h = rig ? rigHeight(c) : stripSize(c, spriteOf(c, u.side) || u)[1],
+    y = foot - air + dy - (come ? come.up : 0);
+  g.save();
+  if (come) {
+    if (come.clip) {
+      // sai de dentro do chão: só aparece da linha do chão para cima
+      g.beginPath();
+      g.rect(x - 80, foot - 200, 160, 200 + u.r * 0.25);
+      g.clip();
+    }
+    g.translate(x, y);
+    g.scale(come.sx, come.sy);
+    g.translate(-x, -y);
+  }
+  const tall = drawActor(g, c, u.side == "p", st, x, y, h, {
+    flip: !u.bld && !!u._left,
+    alpha: come ? come.alpha : 1,
+    tint: come && come.glow ? "clarao" : bodyTint(u)
+  });
+  g.restore();
+  if (come && come.front) come.front(g, u, foot);
   if (!tall) return;
+  if (!rig) stripSparks(u, h);
   const top = foot - tall - air;
-  if (u.stun > 0) {
+  if (u.stun > 0.01) {
+    // estrelas girando em volta da cabeça
     g.fillStyle = "#ffe14d";
-    g.font = "bold 12px sans-serif";
+    g.font = "bold 11px sans-serif";
     g.textAlign = "center";
-    g.fillText("✦ ✦", u.x, top - 8);
+    for (let i = 0; i < 3; i++) {
+      const a = G.t * 5 + i * 2.1;
+      g.fillText("✦", u.x + Math.cos(a) * u.r * 0.9, top - 2 + Math.sin(a) * 4);
+    }
   }
   if (u.slow > 0) {
     g.strokeStyle = "#7aff9a";
@@ -207,14 +254,14 @@ function drawUnit(g, u) {
     g.stroke();
   }
   if (u.hp < u.max || u.bld) drawUnitBar(g, u, top - 6, !rig);
-  if (!rig && u.dep > 0 && u.dep < 1) {
-    g.strokeStyle = "#fff";
-    g.lineWidth = 2;
-    g.beginPath();
-    g.arc(u.x, u.y, u.r + 4, -Math.PI / 2, -Math.PI / 2 + (1 - u.dep) * Math.PI * 2);
-    g.stroke();
-  }
   drawStatusIcons(g, u, top - 10);
+}
+const NO_STRIKE = { go: 0 };
+// tranco ao levar dano: começa quando a vida cai e dura mais que o clarão
+function hurtOf(u) {
+  if (u.hit > 0 && !(G.t - u._hurtT0 < 0.35)) u._hurtT0 = G.t;
+  const p = (G.t - (u._hurtT0 ?? -9)) / 0.26;
+  return p < 1 ? Math.sin(Math.min(1, p) * Math.PI) * 0.8 : 0;
 }
 // distância andada desde o último desenho: marca o passo e o lado para onde olha
 function trackMotion(u) {
@@ -224,10 +271,21 @@ function trackMotion(u) {
   u._lx = u.x;
   u._ly = u.y;
   u._seed ??= Math.random() * 9;
+  const dt = Math.min(0.1, G.t - (u._tt ?? G.t));
+  u._tt = G.t;
   u._step = (u._step || 0) + mv * 0.22;
-  u._walk = mv > 0.05 ? 0.12 : Math.max(0, (u._walk || 0) - 1 / 60);
+  // passa de parado para andando aos poucos, sem pulo na pose
+  const target = mv > 0.05 && !(u.stun > 0) && !(u.dep > 0) ? 1 : 0;
+  u._w = (u._w || 0) + (target - (u._w || 0)) * Math.min(1, dt * 11);
   if (Math.abs(u.x - lx) > 0.3) u._left = u.x < lx;
-  return mv > 0.05;
+  if (u.atkT0 !== u._lastAtk) {
+    u._lastAtk = u.atkT0;
+    u._n = (u._n || 0) + 1;
+  }
+  // construções que chamam tropas animam quando a recarga recomeça
+  if (u.c.spawn && u.cd > (u._lastCd ?? 99) + 0.5) u.atkT0 = G.t;
+  u._lastCd = u.cd;
+  u._aimed = u.locked || u.atkT0 != null;
 }
 function drawUnitBar(g, u, y, outline) {
   const w = Math.max(22, u.r * 2.6),
@@ -267,107 +325,55 @@ function drawStatusIcons(g, u, y0) {
   g.restore();
 }
 const bodyTint = u => (u.hit > 0 ? "clarao" : u.stun > 0 ? "cinza" : null);
-// os dois devolvem a altura do desenho
-function drawRigUnit(g, u, y, alpha) {
-  const k = u.atkT0 == null ? 1 : (G.t - u.atkT0) / 0.5,
-    h = rigHeight(u.c);
-  const st =
-    k < 1
-      ? { mode: "atk", t: G.t, k }
-      : u.hit > 0
-        ? { mode: "hit", t: (0.1 - u.hit) * 2.5 }
-        : u._walk > 0 && u.stun <= 0
-          ? { mode: "walk", t: G.t, ph: u._step }
-          : { mode: "idle", t: G.t + u._seed };
-  drawRig(g, u.c.n, u.side == "p", st, u.x, y, h, { flip: !!u._left, alpha, tint: bodyTint(u) });
-  return h * 1.02;
-}
-function drawStripUnit(g, u, y, alpha, moving) {
-  const kind = STRIP_ANIM[u.c.n],
-    im = spriteOf(u.c, u.side);
-  if (!im) return 0;
-  const [w, h] = stripSize(u.c, im);
-  if (u.bld && u.cd > (u._lastCd ?? 0) + 0.5) u.atkT0 = G.t;
-  u._lastCd = u.cd; // a Encruzilhada anima quando chama
-  const k = u.atkT0 != null && G.t - u.atkT0 < 0.45 ? (G.t - u.atkT0) / 0.45 : -1,
-    left = !u.bld && (k >= 0 && u.tgt ? u.tgt.x < u.x : u.face < 0);
-  g.save();
-  g.globalAlpha = alpha;
-  g.translate(u.x, y);
-  if (left) g.scale(-1, 1);
-  drawStripBody(g, kind, tinted(im, bodyTint(u)), w, h, G.t + u._seed, k, moving, alpha);
-  g.restore();
-  if (kind == "boitata" && Math.random() < 0.35)
+// fagulhas do Boitatá e da Encruzilhada
+function stripSparks(u, h) {
+  if (u.dep > 0) return;
+  const w = h * 1.4;
+  if (u.c.n == "Boitatá" && Math.random() < 0.35)
     G.parts.push({
       x: u.x + (Math.random() - 0.5) * w * 0.8,
-      y: y - h * (0.2 + Math.random() * 0.6),
+      y: u.y - 14 - h * (0.2 + Math.random() * 0.6),
       vx: (Math.random() - 0.5) * 20,
       vy: -25 - Math.random() * 20,
       t: 0.5,
       col: Math.random() < 0.5 ? "#ffd04a" : "#ff7a1a",
       r: 1.8
     });
-  if (kind == "altar" && Math.random() < 0.05)
-    G.parts.push({ x: u.x + (Math.random() - 0.5) * w * 0.6, y: y - h * 0.7, vx: 0, vy: -18, t: 0.8, col: "#ffcf6a", r: 1.6 });
-  return h;
+  if (u.c.n == "Encruzilhada" && Math.random() < 0.05)
+    G.parts.push({ x: u.x + (Math.random() - 0.5) * w * 0.6, y: u.y - h * 0.6, vx: 0, vy: -18, t: 0.8, col: "#ffcf6a", r: 1.6 });
 }
 
 // ---------- quem cai ----------
 function leaveCorpse(e) {
   const c = e.c,
-    k = { n: c.n, side: e.side, x: e.x, y: e.y + e.r * 0.55, t: 0 };
-  if (RIGS[c.n]) {
-    k.h = rigHeight(c);
-    k.y -= e.air ? 14 : 0;
-    k.left = !!e._left;
-  } else {
-    k.im = spriteOf(c, e.side);
-    if (!k.im) return;
-    k.anim = STRIP_ANIM[c.n];
-    [k.w, k.h] = stripSize(c, k.im);
-    k.y -= e.air ? 18 : 0;
-    k.left = !e.bld && e.face < 0;
-  }
-  G.corpses.push(k);
+    rig = !!RIGS[c.n],
+    im = rig ? null : spriteOf(c, e.side);
+  if (!rig && !im) return;
+  G.corpses.push({
+    c,
+    back: e.side == "p",
+    x: e.x,
+    y: e.y + e.r * 0.55 - (e.air ? (rig ? 14 : 18) : 0),
+    h: rig ? rigHeight(c) : stripSize(c, im)[1],
+    left: !e.bld && !!e._left,
+    life: rig ? 1.4 : 0.9,
+    t: 0
+  });
 }
 function updateCorpses(dt) {
   for (const k of G.corpses) k.t += dt;
-  G.corpses = G.corpses.filter(k => k.t < (k.anim ? 0.9 : 1.4));
+  G.corpses = G.corpses.filter(k => k.t < k.life);
 }
 function drawCorpse(g, k) {
-  if (!k.anim)
-    return drawRig(g, k.n, k.side == "p", { mode: "die", t: k.t }, k.x, k.y, k.h, {
-      flip: k.left,
-      alpha: Math.max(0, 1 - Math.max(0, k.t - 0.9) * 2.5)
-    });
-  const p = Math.min(1, k.t / 0.9);
-  g.save();
-  g.translate(k.x, k.y);
-  if (k.left) g.scale(-1, 1);
-  if (k.anim == "cobra") {
-    g.globalAlpha = 1 - p * p;
-    g.scale(1 + p * 0.2, 1 - p * 0.8);
-  } // desaba
-  else if (k.anim == "fantasma") {
-    g.globalAlpha = 1 - p;
-    g.translate(0, -p * 30);
-    g.scale(1 + p * 0.7, 1 + p * 0.3);
-  } // se desfaz
-  else if (k.anim == "boitata") {
-    g.globalAlpha = (1 - p) * (0.6 + 0.4 * Math.sin(k.t * 40));
-    g.scale(1 - p * 0.3, 1 - p * 0.5);
-  } // apaga
-  else {
-    g.globalAlpha = 1 - p;
-    g.translate((Math.random() - 0.5) * 3 * (1 - p), p * k.h * 0.4);
-    g.scale(1, 1 - p * 0.4);
-  } // construção afunda
-  g.drawImage(k.im, -k.w / 2, -k.h, k.w, k.h);
-  g.restore();
+  const alpha = RIGS[k.c.n] ? Math.max(0, 1 - Math.max(0, k.t - 0.9) * 2.5) : 1;
+  drawActor(g, k.c, k.back, { die: k.t }, k.x, k.y, k.h, { flip: k.left, alpha });
 }
 
 // ---------- projéteis e efeitos (G.fx), um desenho por tipo ----------
 const drawEffect = {
+  strike(g, f) {
+    drawStrike[f.how](g, f, 1 - f.t / f.T);
+  },
   proj(g, f) {
     const t = f.tgt,
       d = Math.hypot(t.x - f.x, t.y - f.y),

@@ -316,6 +316,7 @@ const PROJ_IMG = {
 function fire(u, t) {
   if (u.tower) return strike(u, t);
   u.atkT0 = G.t;
+  u.aim = t; // para o desenho: quem está sendo atacado
   if (u.c.heal) cleanse(u);
   if (RIGS[u.c.n])
     schedule(0.2, () => {

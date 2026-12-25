@@ -16,7 +16,8 @@ function renderPage() {
 }
 function topbar() {
   $("tTro").textContent = S.tro;
-  $("tGold").textContent = S.gold.toLocaleString("pt-BR");
+  // a partir de 10 mil não cabe inteiro
+  $("tGold").textContent = S.gold < 1e4 ? S.gold.toLocaleString("pt-BR") : Math.floor(S.gold / 1000) + " mil";
   $("tMui").textContent = S.mui;
   $("tLv").textContent = S.paje;
 }

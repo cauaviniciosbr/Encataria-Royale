@@ -25,7 +25,9 @@ Cada função existe em um lugar só. Os arquivos carregam na ordem do número.
 | `01_dados.js` | Arenas, raridades, evolução, baús e as 24 cartas (já com os valores de equilíbrio) |
 | `02_util.js`, `03_salvamento.js` | Atalhos gerais; progresso salvo e correção de saves antigos |
 | `04_audio.js`, `05_imagens.js` | Sons gerados na hora; imagens e desenho das cartas |
-| `06_esqueletos_dados.js`, `07_esqueletos.js`, `08_animacoes.js` | Peças dos personagens, poses e animação por tiras |
+| `06_esqueletos_dados.js`, `07_esqueletos.js`, `08_animacoes.js` | Peças dos personagens, poses (andar, dano, queda) e animação por tiras |
+| `08_golpes.js` | O golpe de cada personagem: preparação, impacto e recuo |
+| `13_efeitos_entrada.js`, `20_cartas_vivas.js` | Riscos dos golpes, entrada por raridade e cartas animadas |
 | `09_batalha.js` | Começo da partida, um quadro do jogo (`update`) e resultado |
 | `10_combate.js` | Tropas, movimento, ataque, dano e feitiços |
 | `11_lendas.js` | Tabela com a mecânica especial de cada personagem |

@@ -58,352 +58,281 @@ function poseMatrices(rig, P, root) {
     let m = root;
     if (mom) m = mat(mom).translate(p.at[0] - mom.piv[0], p.at[1] - mom.piv[1]);
     m = m.translate(q.x || 0, q.y || 0);
-    if (P) m = m.rotate((q.r || 0) / D + (p.rest || 0)).scale(q.sx || 1, q.sy || 1);
+    if (P) m = m.rotate((q.r || 0) / D + (p.rest || 0)).scale(q.sx ?? 1, q.sy ?? 1);
     return (done[p.id] = m);
   };
   return mat;
 }
+// st: o que o corpo está fazendo. t: relógio · walk: 0 a 1 e ph: fase do passo · beat: golpe (ver 08_golpes.js)
+// n: número do golpe · hurt: 0 a 1 do tranco ao levar dano · fall: 0 a 1 caindo no campo · die: segundos caído
 function drawRig(g, name, back, st, x, y, height, { flip = false, tint, alpha } = {}) {
   const rig = RIGS[name][back ? "b" : "f"],
     size = rigMetrics(rig),
     sc = height / size.h,
-    base = g.getTransform();
-  const P = (rig.kind == "garras" || rig.kind == "fogo" ? poseOriginal : poseBody)(rig.kind, st, back);
+    base = g.getTransform(),
+    P = rigPose(name, rig.kind, st, size.h / 100),
+    body = P.root || NO_MOVE,
+    side = flip != LOOKS_LEFT.has(name) ? -1 : 1;
+  // "root" mexe no corpo inteiro a partir do chão: salto, giro, achatar e esticar
   const mat = poseMatrices(
     rig,
     P,
     new DOMMatrix()
       .translate(x, y)
-      .scale(flip ? -sc : sc, sc)
+      .scale(side * sc, sc)
+      .translate(body.x, body.y)
+      .rotate(body.r / D)
+      .scale(body.sx, body.sy)
       .translate(0, -size.ground)
   );
   g.save();
   if (alpha != null) g.globalAlpha = alpha;
-  for (const p of [...rig.parts].sort((a, b) => a.z - b.z)) {
+  rig.order = rig.order || [...rig.parts].sort((a, b) => a.z - b.z); // de trás para a frente
+  for (const p of rig.order) {
     let im = RIGIMG[p.img];
     if (!im) continue;
-    const far = rig.kind == "quad" && !back && /^leg[CD]/.test(p.id); // patas do lado de lá, mais escuras
-    if (far) im = tinted(im, "escura");
+    if (rig.kind == "quad" && !back && /^leg[CD]/.test(p.id)) im = tinted(im, "escura"); // patas do lado de lá
     g.setTransform(base.multiply(mat(p)));
     g.drawImage(tinted(im, tint), -p.piv[0], -p.piv[1]);
   }
   g.restore();
 }
+// desenhados olhando para a esquerda; os outros, para a direita ou de frente
+const LOOKS_LEFT = new Set(["Mula-sem-Cabeça", "Surucucu", "Boitatá", "Assombração"]);
 
 // ---------- poses ----------
-// st: {mode:"idle"|"walk"|"atk"|"hit"|"die", t: segundos, ph: fase do passo, k: 0 a 1 do golpe}
-// cada peça recebe r (giro), x,y (deslocamento) e sx,sy (escala)
 const D = Math.PI / 180,
   ease = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-// Curupira ("fogo") e Lobisomem ("garras")
-function poseOriginal(kind, st, back) {
+const NO_MOVE = { r: 0, x: 0, y: 0, sx: 1, sy: 1 };
+// junta os movimentos de cada peça; tudo se soma, então andar, bater e levar dano podem acontecer juntos
+function poseMaker(unit) {
   const P = {},
-    R = (id, a) => (P[id] = Object.assign(P[id] || {}, { r: ((P[id] && P[id].r) || 0) + a * D })),
-    T = (id, x, y) => (P[id] = Object.assign(P[id] || {}, { x, y })),
-    S = (id, sx, sy) => (P[id] = Object.assign(P[id] || {}, { sx, sy }));
-  const lob = kind == "garras",
-    sgn = back ? -1 : 1;
-  const tt = st.t || 0;
-  // respiração
-  const br = Math.sin(tt * 3);
-  T("torso", 0, br * 1.2);
+    part = id => (P[id] = P[id] || { ...NO_MOVE });
+  return {
+    P,
+    R: (id, deg) => (part(id).r += deg * D), // giro em graus (positivo: sentido do relógio)
+    // deslocamento em % da altura do personagem
+    T(id, x, y) {
+      const q = part(id);
+      q.x += x * unit;
+      q.y += y * unit;
+    },
+    S(id, sx, sy) {
+      const q = part(id);
+      q.sx *= sx;
+      q.sy *= sy;
+    }
+  };
+}
+// nomes dos braços: a maioria usa armA/armB; o Lobisomem, up/fore. A fica à esquerda da tela
+const ARMS = { garras: { A1: "upA", A2: "foreA", B1: "upB", B2: "foreB" } },
+  ARMS_DEFAULT = { A1: "armA1", A2: "armA2", B1: "armB1", B2: "armB2" };
+const LEGLESS = new Set(["iara", "bird", "quadstatic"]);
+
+function rigPose(name, kind, st, unit) {
+  const m = poseMaker(unit);
+  m.arm = ARMS[kind] || ARMS_DEFAULT;
+  // abre (positivo) ou fecha (negativo) os dois braços, espelhados
+  m.arms = (upper, fore) => {
+    m.R(m.arm.A1, upper);
+    m.R(m.arm.B1, -upper);
+    m.R(m.arm.A2, fore);
+    m.R(m.arm.B2, -fore);
+  };
+  if (st.die != null) {
+    poseDie(m, kind, st.die);
+    return m.P;
+  }
+  const w = st.walk || 0,
+    b = st.beat;
+  poseIdle(m, kind, st.t || 0, 1 - w);
+  if (w > 0) poseWalk(m, name, kind, st.ph || 0, w * (b ? 1 - Math.max(b.a, b.b) : 1));
+  if (b) (ATTACKS[name] || ATTACKS.padrao)(m, b, st.n || 0);
+  if (st.hurt) poseHurt(m, kind, st.hurt);
+  if (st.fall) poseFall(m, kind, st.fall);
+  return m.P;
+}
+function poseIdle(m, kind, t, calm) {
+  const { R, T, S } = m,
+    br = Math.sin(t * 3);
+  S("root", 1 - br * 0.008, 1 + br * 0.012); // respiração
   R("head", br * 1.5);
-  R("armA1", 3 + br * 2);
-  R("armB1", -3 - br * 2);
-  R("upA", 8 + br * 2);
-  R("upB", -8 - br * 2);
-  R("foreA", -6);
-  R("foreB", 6);
-  R("flame", Math.sin(tt * 9) * 2.5);
-  S("flame", 1 + Math.sin(tt * 11) * 0.03, 1 + Math.sin(tt * 7) * 0.05);
-  R("tail", Math.sin(tt * 2.5) * 8);
-  R("earA", Math.sin(tt * 1.7) * 4);
-  R("earB", -Math.sin(tt * 1.9) * 4);
-  if (lob) {
+  m.arms(4 + br * 2, -4);
+  if (kind == "garras") {
+    m.arms(4, -2);
     R("legA1", 6);
     R("legA2", -6);
     R("legB1", -6);
     R("legB2", 6);
   }
-  if (st.mode == "walk") {
-    const ph = st.ph,
-      s = Math.sin(ph),
-      c = Math.cos(ph);
-    const sw = lob ? 12 : 20,
-      kn = lob ? 16 : 34;
-    // pernas: a que avança dobra o joelho e sobe
-    R("legA1", s * sw);
-    R("legA2", -Math.max(0, c) * kn * (lob ? -1 : 1));
-    T("legA1", 0, -Math.max(0, c) * 6);
-    R("legB1", -s * sw);
-    R("legB2", -Math.max(0, -c) * kn * (lob ? -1 : 1));
-    T("legB1", 0, -Math.max(0, -c) * 6);
-    // tronco sobe e desce duas vezes por ciclo, gira levemente
-    T("torso", 0, -Math.abs(c) * 5 + 3);
-    R("torso", s * 3);
-    R("head", -s * 3);
-    // braços balançam ao contrário das pernas
-    R("armA1", -s * 24);
-    R("armA2", -12 - Math.max(0, -s) * 18);
-    R("armB1", -s * 24);
-    R("armB2", 12 + Math.max(0, s) * 18);
-    R("upA", -s * 22);
-    R("foreA", -14 - Math.max(0, s) * 20);
-    R("upB", -s * 22);
-    R("foreB", 14 + Math.max(0, -s) * 20);
-    R("tail", s * 16);
-    R("flame", -s * 3);
-    S("flame", 1, 1 + Math.abs(c) * 0.04);
-  }
-  if (st.mode == "atk") {
-    const k = st.k;
-    const wind = clamp(k / 0.38),
-      hit = clamp((k - 0.38) / 0.18),
-      rec = clamp((k - 0.56) / 0.44);
-    const a = ease(wind) * (1 - ease(rec)),
-      b = hit * (1 - ease(rec));
-    if (!lob) {
-      // Curupira: ergue o braço B e desce num golpe, corpo acompanha
-      R("armB1", -150 * a + 165 * b);
-      R("armB2", -30 * a + 10 * b);
-      R("armA1", 25 * a - 20 * b);
-      R("torso", -8 * a + 14 * b);
-      T("torso", 0, -6 * a + 4 * b);
-      R("head", -6 * a + 8 * b);
-      R("legA1", -8 * a + 6 * b);
-      R("legB1", 10 * a - 6 * b);
-      R("flame", -5 * a + 6 * b);
-      S("flame", 1 + 0.08 * b, 1 + 0.12 * b);
-    } else {
-      // Lobisomem: arma as duas garras, abre o peito e corta em X; cabeça avança
-      R("upA", 70 * a - 110 * b);
-      R("foreA", 40 * a - 30 * b);
-      R("upB", -70 * a + 110 * b);
-      R("foreB", -40 * a + 30 * b);
-      T("torso", 0, 6 * a - 8 * b);
-      R("head", -6 * a);
-      S("head", 1 - 0.05 * a + 0.12 * b, 1 - 0.05 * a + 0.12 * b);
-      T("head", 0, -4 * a + 8 * b);
-      R("earA", -20 * a);
-      R("earB", 20 * a);
-      R("tail", 30 * a - 20 * b);
-      R("legA1", -6 * a);
-      R("legB1", 6 * a);
-    }
-  }
-  if (st.mode == "hit") {
-    const h = Math.sin(clamp(st.t / 0.25) * Math.PI);
-    R("torso", -10 * h * sgn);
-    T("torso", 0, 4 * h);
-    R("head", -14 * h);
-    R("armA1", 20 * h);
-    R("armB1", -20 * h);
-    R("upA", 25 * h);
-    R("upB", -25 * h);
-  }
-  if (st.mode == "die") {
-    const d = ease(clamp(st.t / 0.7));
-    R("torso", -80 * d);
-    T("torso", -10 * d, 40 * d);
-    R("head", -30 * d);
-    R("legA1", 40 * d);
-    R("legB1", 10 * d);
-    R("legA2", -30 * d);
-    R("armA1", 60 * d);
-    R("armB1", -70 * d);
-    R("upA", 70 * d);
-    R("upB", -60 * d);
-    R("tail", -40 * d);
-    S("flame", 1 - d, 1 - d);
-  }
-  return P;
-}
-// os outros 11: biped, iara, saci, bird, quad e quadstatic
-function poseBody(kind, st) {
-  const P = {},
-    R = (id, a) => {
-      P[id] = P[id] || {};
-      P[id].r = (P[id].r || 0) + a * D;
-    },
-    T = (id, x, y) => {
-      P[id] = P[id] || {};
-      P[id].x = (P[id].x || 0) + x;
-      P[id].y = (P[id].y || 0) + y;
-    },
-    S = (id, sx, sy) => {
-      P[id] = P[id] || {};
-      P[id].sx = sx;
-      P[id].sy = sy;
-    };
-  const tt = st.t || 0,
-    br = Math.sin(tt * 3);
-  // repouso
-  T("torso", 0, br * 1.2);
-  R("head", br * 1.5);
-  R("armA1", 4 + br * 2);
-  R("armB1", -4 - br * 2);
-  R("armA2", -4);
-  R("armB2", 4);
-  R("hair", Math.sin(tt * 2) * 2);
-  R("hat", Math.sin(tt * 2.3) * 1.5);
-  R("jaw", Math.max(0, Math.sin(tt * 1.3)) * 3);
-  for (let i = 0; i < 4; i++) R("tail" + i, Math.sin(tt * 2.4 - i * 0.7) * (6 + i * 3));
-  R("armAP", Math.sin(tt * 2) * 4);
-  R("armBP", -Math.sin(tt * 2) * 4);
+  R("hair", Math.sin(t * 2) * 2);
+  R("hat", Math.sin(t * 2.3) * 1.5);
+  R("jaw", Math.max(0, Math.sin(t * 1.3)) * 3);
+  R("tail", Math.sin(t * 2.5) * 8);
+  for (let i = 0; i < 3; i++) R("tail" + i, Math.sin(t * 2.4 - i * 0.7) * (6 + i * 3));
+  R("earA", Math.sin(t * 1.7) * 4);
+  R("earB", -Math.sin(t * 1.9) * 4);
+  R("flame", Math.sin(t * 9) * 2.5);
+  S("flame", 1 + Math.sin(t * 11) * 0.03, 1 + Math.sin(t * 7) * 0.05);
+  R("armAP", Math.sin(t * 2) * 4);
+  R("armBP", -Math.sin(t * 2) * 4);
   if (kind == "bird") {
-    const f = Math.sin(tt * 14);
+    const f = Math.sin(t * 14) * calm;
     R("wingA", f * 28);
     R("wingB", -f * 28);
-    T("torso", 0, f * 4);
-    R("legA1", Math.sin(tt * 3) * 6);
-    R("legB1", -Math.sin(tt * 3) * 6);
+    T("root", 0, f * 1.5);
+    R("legA1", br * 6);
+    R("legB1", -br * 6);
   }
-  if (kind == "quad" || kind == "quadstatic") {
-    T("torso", 0, br * 1.5);
+  if (kind.startsWith("quad")) {
     R("neck", br * 2);
-    R("head", br * 3);
+    R("head", br * 1.5);
   }
-  if (st.mode == "walk") {
-    const ph = st.ph,
-      s = Math.sin(ph),
-      c = Math.cos(ph);
-    if (kind == "biped" || kind == "iara" || kind == "saci") {
-      if (kind == "biped") {
-        R("legA1", s * 20);
-        R("legA2", Math.max(0, c) * 30);
-        T("legA1", 0, -Math.max(0, c) * 6);
-        R("legB1", -s * 20);
-        R("legB2", Math.max(0, -c) * 30);
-        T("legB1", 0, -Math.max(0, -c) * 6);
-        R("footA", s * 8);
-        R("footB", -s * 8);
-        T("torso", 0, -Math.abs(c) * 5 + 3);
-      }
-      if (kind == "saci") {
-        const hop = Math.abs(Math.sin(ph));
-        T("torso", 0, -hop * 14 + 4);
-        R("legA2", (1 - hop) * 30);
-        R("legA1", -(1 - hop) * 8);
-        R("hat", -hop * 8);
-        S("torso", 1 + (1 - hop) * 0.04, 1 - (1 - hop) * 0.05);
-      }
-      if (kind == "iara") {
-        T("torso", 0, -Math.abs(s) * 3);
-        R("torso", s * 3);
-        for (let i = 0; i < 3; i++) R("tail" + i, Math.sin(ph - i * 0.9) * (6 + i * 3));
-      }
-      R("torso", s * 3);
-      R("head", -s * 3);
-      R("armA1", -s * 24);
-      R("armA2", -10 - Math.max(0, -s) * 16);
-      R("armB1", -s * 24);
-      R("armB2", 10 + Math.max(0, s) * 16);
-      R("hair", -s * 5);
-      if (kind != "iara") {
-        R("tail0", s * 14);
-        R("tail1", s * 10);
-      }
-    }
-    if (kind == "bird") {
-      const f = Math.sin(ph * 1.6);
-      R("wingA", f * 35);
-      R("wingB", -f * 35);
-      T("torso", 0, f * 6);
-      R("tail0", f * 6);
-    }
-    if (kind == "quad") {
-      // galope: diagonais juntas
-      const sw = 24,
-        kn = 30;
-      R("legA1", s * sw);
-      R("legA2", -Math.max(0, c) * kn);
-      R("legB1", -s * sw);
-      R("legB2", -Math.max(0, -c) * kn);
-      R("legC1", -s * sw * 0.8);
-      R("legC2", -Math.max(0, -c) * kn);
-      R("legD1", s * sw * 0.8);
-      R("legD2", -Math.max(0, c) * kn);
-      T("torso", 0, -Math.abs(c) * 6 + 3);
-      R("torso", s * 3);
-      R("tail0", s * 18);
-      R("neck", -s * 6);
-      R("head", s * 6);
-    }
-    if (kind == "quadstatic") {
-      T("torso", 0, -Math.abs(c) * 7 + 3);
-      R("torso", s * 5);
-      R("head", -s * 8);
-      R("tail0", s * 20);
-    }
+}
+// jeito de andar: peso do corpo (sobe e desce), balanço do tronco e abertura do passo
+const GAIT = {
+  Mapinguari: { bob: 3.4, sway: 9, step: 17 },
+  "Corpo-Seco": { bob: 1.2, sway: 6, step: 15, drag: true },
+  Curupira: { bob: 2.6, sway: 3, step: 27 },
+  Lobisomem: { bob: 2.6, sway: 6, step: 14 },
+  "Boto-cor-de-rosa": { bob: 2, sway: 5, step: 20 },
+  Cuca: { bob: 2.2, sway: 6, step: 20 }
+};
+const GAIT_DEFAULT = { bob: 1.8, sway: 3, step: 20 };
+function poseWalk(m, name, kind, ph, w) {
+  const { R, T, S } = m,
+    s = Math.sin(ph) * w,
+    c = Math.cos(ph) * w,
+    up = Math.abs(Math.cos(ph)) * w,
+    gait = GAIT[name] || GAIT_DEFAULT;
+  if (kind == "bird") {
+    const f = Math.sin(ph * 1.6) * w;
+    R("wingA", f * 38);
+    R("wingB", -f * 38);
+    T("root", 0, f * 2.2);
+    R("torso", 6 * w);
+    R("tail0", f * 8);
+    return;
   }
-  if (st.mode == "atk") {
-    const k = st.k,
-      wind = clamp(k / 0.38),
-      hit = clamp((k - 0.38) / 0.18),
-      rec = clamp((k - 0.56) / 0.44),
-      a = ease(wind) * (1 - ease(rec)),
-      b = hit * (1 - ease(rec));
-    if (kind == "biped" || kind == "iara" || kind == "saci") {
-      R("armB1", -140 * a + 160 * b);
-      R("armB2", -30 * a + 10 * b);
-      R("armA1", 30 * a - 25 * b);
-      R("armA2", 20 * a);
-      R("torso", -8 * a + 12 * b);
-      T("torso", 0, -5 * a + 4 * b);
-      R("head", -6 * a + 8 * b);
-      R("jaw", 22 * b + 8 * a);
-      R("hat", -6 * a + 6 * b);
-      R("legA1", -8 * a + 6 * b);
-      R("legB1", 10 * a - 6 * b);
-      R("tail0", 25 * a - 20 * b);
-    }
-    if (kind == "bird") {
-      R("wingA", -50 * a + 60 * b);
-      R("wingB", 50 * a - 60 * b);
-      T("torso", 0, -10 * a + 12 * b);
-      R("head", -15 * a + 20 * b);
-      S("head", 1 + 0.15 * b, 1 + 0.15 * b);
-    }
-    if (kind == "quad" || kind == "quadstatic") {
-      R("torso", -10 * a + 12 * b);
-      T("torso", 0, -10 * a + 6 * b);
-      R("legA1", -50 * a + 30 * b);
-      R("legB1", -40 * a + 20 * b);
-      R("legA2", 60 * a);
-      R("head", -15 * a + 20 * b);
-      R("neck", -10 * a + 10 * b);
-      R("tail0", 30 * a);
-    }
+  if (kind.startsWith("quad")) {
+    // galope: diagonais juntas, o corpo balança para a frente e para trás
+    R("legA1", s * 26);
+    R("legA2", -Math.max(0, c) * 32);
+    R("legB1", -s * 26);
+    R("legB2", -Math.max(0, -c) * 32);
+    R("legC1", -s * 21);
+    R("legC2", -Math.max(0, -c) * 32);
+    R("legD1", s * 21);
+    R("legD2", -Math.max(0, c) * 32);
+    T("root", 0, -up * (kind == "quad" ? 3 : 4));
+    R("root", s * (kind == "quad" ? 3 : 4));
+    R("tail0", s * 20);
+    R("neck", -s * 6);
+    R("head", -s * 6);
+    return;
   }
-  if (st.mode == "hit") {
-    const h = Math.sin(clamp(st.t / 0.25) * Math.PI);
-    R("torso", -10 * h);
-    T("torso", 0, 4 * h);
-    R("head", -12 * h);
-    R("armA1", 20 * h);
-    R("armB1", -20 * h);
-    R("wingA", 30 * h);
-    R("wingB", -30 * h);
+  if (kind == "saci") {
+    const hop = Math.abs(Math.sin(ph)) * w,
+      low = w - hop;
+    T("root", 0, -hop * 9);
+    S("root", 1 + low * 0.07, 1 - low * 0.09);
+    R("legA2", low * 26);
+    R("legA1", -low * 10);
+    R("hat", -hop * 10);
+    m.arms(hop * 32, hop * 12);
+    R("torso", s * 5);
+    return;
   }
-  if (st.mode == "die") {
-    const d = ease(clamp(st.t / 0.7));
-    if (kind == "bird") {
-      R("torso", 120 * d);
-      T("torso", 0, 30 * d);
-      R("wingA", -60 * d);
-      R("wingB", 60 * d);
-    } else {
-      R("torso", -80 * d);
-      T("torso", -10 * d, 40 * d);
-      R("head", -30 * d);
-      R("legA1", 40 * d);
-      R("legB1", 10 * d);
-      R("legA2", -30 * d);
-      R("armA1", 60 * d);
-      R("armB1", -70 * d);
-      R("tail0", -40 * d);
-      R("jaw", 25 * d);
+  if (!LEGLESS.has(kind)) {
+    const knee = kind == "garras" ? 16 : 32,
+      bend = kind == "fogo" ? -1 : 1;
+    const legs = [
+      ["A", s, c],
+      ["B", -s, -c]
+    ];
+    for (const [L, swing, lift] of legs) {
+      const lazy = gait.drag && L == "B" ? 0.35 : 1; // perna arrastada
+      R(`leg${L}1`, swing * gait.step * lazy);
+      R(`leg${L}2`, Math.max(0, lift) * knee * bend * lazy);
+      T(`leg${L}1`, 0, -Math.max(0, lift) * 2.2 * lazy);
     }
+    R("footA", s * 10);
+    R("footB", -s * 10);
+    T("root", 0, -up * gait.bob);
+    R("root", s * gait.sway * 0.35);
   }
-  return P;
+  if (kind == "iara") {
+    T("root", 0, -Math.abs(s) * 2);
+    for (let i = 0; i < 3; i++) R("tail" + i, Math.sin(ph - i * 0.9) * (7 + i * 4) * w);
+  } else {
+    R("tail0", s * 15);
+    R("tail1", s * 10);
+  }
+  R("torso", s * gait.sway);
+  R("head", -s * gait.sway);
+  // os braços vão ao contrário das pernas
+  R(m.arm.A1, -s * 24);
+  R(m.arm.B1, -s * 24);
+  R(m.arm.A2, -10 * w - Math.max(0, -s) * 18);
+  R(m.arm.B2, 10 * w + Math.max(0, s) * 18);
+  R("hair", -s * 6);
+  R("tail", s * 16);
+  R("flame", -s * 5);
+  S("flame", 1, 1 + up * 0.08);
+}
+// tranco ao levar dano
+function poseHurt(m, kind, h) {
+  m.S("root", 1 + 0.07 * h, 1 - 0.09 * h);
+  m.R("torso", (kind.startsWith("quad") ? -4 : -9) * h);
+  m.R("head", -14 * h);
+  m.arms(28 * h, 12 * h);
+  m.R("wingA", 34 * h);
+  m.R("wingB", -34 * h);
+  m.R("hat", -14 * h);
+  m.R("tail0", 18 * h);
+}
+// caindo no campo: braços abertos e pernas encolhidas
+function poseFall(m, kind, f) {
+  m.arms(95 * f, 18 * f);
+  if (!LEGLESS.has(kind)) {
+    m.R("legA1", 16 * f);
+    m.R("legB1", -16 * f);
+    m.R("legA2", 20 * f);
+    m.R("legB2", kind.startsWith("quad") ? 20 * f : -20 * f);
+  }
+  m.R("wingA", 40 * f);
+  m.R("wingB", -40 * f);
+  m.R("hat", -12 * f);
+  m.R("hair", -10 * f);
+  m.S("flame", 1, 1 + 0.35 * f);
+}
+function poseDie(m, kind, t) {
+  const { R, T, S } = m,
+    knees = ease(clamp(t / 0.22)), // primeiro os joelhos cedem, depois o corpo tomba e quica
+    d = Math.pow(clamp((t - 0.12) / 0.42), 2),
+    bounce = t > 0.54 ? Math.sin(clamp((t - 0.54) / 0.26) * Math.PI) : 0;
+  if (kind == "bird") {
+    R("root", 78 * d);
+    T("root", -14 * d, -14 * d - 5 * bounce);
+    R("wingA", -60 * d + 40 * knees);
+    R("wingB", 60 * d - 40 * knees);
+    R("head", 30 * d);
+    return;
+  }
+  const quad = kind.startsWith("quad");
+  S("root", 1 + 0.06 * knees * (1 - d), 1 - 0.1 * knees * (1 - d));
+  R("root", (quad ? -74 : -86) * d + 7 * bounce);
+  T("root", quad ? 0 : 18 * d, (quad ? -16 : -13) * d);
+  R("head", 16 * knees - 38 * d);
+  if (!LEGLESS.has(kind)) {
+    R("legA1", 18 * knees + 14 * d);
+    R("legB1", -10 * knees + 22 * d);
+    R("legA2", -26 * knees * (1 - d * 0.6));
+  }
+  m.arms(70 * d + 15 * knees, 12 * d - 8 * bounce);
+  R("tail0", -40 * d);
+  R("tail", -40 * d);
+  R("jaw", 25 * d);
+  R("hat", -40 * d);
+  S("flame", 1 - d * 0.95, 1 - d * 0.95);
 }

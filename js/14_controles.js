@@ -1,6 +1,7 @@
 // Controles da batalha: mão, Âncora, arrastar, tocar e área onde se pode jogar
 "use strict";
 const ANCHOR_CD = 5; // segundos de recarga da Âncora
+let lastHand = null; // para animar a carta que acabou de chegar
 let handKey = ""; // a mão só é refeita quando algo nela muda
 const nameAt = (P, i) => (i === "A" ? P.anchor : P.hand[i]);
 const selectedCard = () => {
@@ -17,6 +18,7 @@ function handCard(cls, n) {
     c.height = 200;
     c.getContext("2d").drawImage(cardCanvas(C(n), G.p.lv(n)), 0, 0);
     d.appendChild(c);
+    d.insertAdjacentHTML("beforeend", shineHtml(C(n)));
   }
   return d;
 }
@@ -27,6 +29,8 @@ function renderHand(force) {
   const key = [P.hand, G.sel, P.hand.map(can), P.anchor, cd, P.anchor && can(P.anchor)].join("|");
   if (!force && key == handKey) return;
   handKey = key;
+  const before = lastHand;
+  lastHand = [...P.hand, P.anchor];
   const h = $("hand"),
     picked = G.sel !== -1 && G.sel !== "A";
   h.innerHTML = "";
@@ -50,7 +54,7 @@ function renderHand(force) {
     });
   }
   P.hand.forEach((n, i) => {
-    const d = handCard((i === G.sel ? " sel" : "") + (can(n) ? "" : " no"), n);
+    const d = handCard((i === G.sel ? " sel" : "") + (can(n) ? "" : " no") + (before && !before.includes(n) ? " new" : ""), n);
     d.addEventListener("pointerdown", e => startDrag(e, i));
     h.appendChild(d);
   });

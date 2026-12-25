@@ -77,6 +77,7 @@ function startBattle({ event = false } = {}) {
   $("battle").classList.add("on");
   $("result").classList.remove("on");
   hideTutorial();
+  lastHand = null;
   renderHand(true); // antes de medir: a mão define a altura que sobra para o campo
   fit();
   last = performance.now();

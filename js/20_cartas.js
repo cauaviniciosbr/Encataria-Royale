@@ -26,7 +26,9 @@ function cardTile(c, inDeck) {
     open = unlocked(c);
   d.className = "cc" + (open ? "" : " locked") + (canUpgrade(c) ? " up" : "");
   d.innerHTML =
-    `<canvas width="160" height="200"></canvas>` + (open ? progressBar(c) : `<div class="lk"><span>🔒</span>Arena ${c.a}</div>`);
+    `<canvas width="160" height="200"></canvas>` +
+    shineHtml(c) +
+    (open ? progressBar(c) : `<div class="lk"><span>🔒</span>Arena ${c.a}</div>`);
   paintCard(d.firstChild, c);
   d.onclick = () => tapCard(c, inDeck);
   return d;
@@ -90,14 +92,14 @@ function cardModal(c, inDeck) {
       : "<div>Nível máximo</div>";
   $("mCardBox").innerHTML =
     `<h3 style="color:${R.col}">${c.n}</h3><div style="font-size:12px;opacity:.8">${c.r} · Nível ${st.lv}/${R.max}</div>
- <canvas id="mcc" width="160" height="200" style="width:120px;margin:8px auto;display:block"></canvas>
+ <div class="liveCard"><canvas id="mcc"></canvas>${shineHtml(c)}</div>
  <div style="font-size:13px">${c.d}${legend ? " " + legend.txt : ""}</div><div class="stats">${statsOf(c, st.lv)
    .map(([a, b]) => `<div><b>${a}</b>${b}</div>`)
    .join("")}</div>${next}
  <div class="mrow">${open && up ? `<button class="btn g" id="mUp" ${canUpgrade(c) ? "" : "disabled"}>Evoluir · 🪙 ${up[1]}</button>` : ""}
  ${open ? `<button class="btn y" id="mUse">${inDeck ? "Trocar" : deckSlot >= 0 ? "Colocar no deck" : "Usar"}</button>` : ""}<button class="btn" id="mX">Fechar</button></div>`;
-  paintCard($("mcc"), c);
   openModal("mCard");
+  liveCard($("mcc"), c, st.lv);
   $("mX").onclick = () => closeModal("mCard");
   if ($("mUp"))
     $("mUp").onclick = () => {

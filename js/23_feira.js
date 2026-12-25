@@ -81,7 +81,7 @@ function feiraFalta() {
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}min` : `${m}min`;
 }
 function feiraTile(c, extra, button) {
-  return `<div class="fo"><div class="fart"><canvas width="160" height="200" data-c="${c.n}"></canvas>${extra}</div>${progressBar(c)}${button}</div>`;
+  return `<div class="fo"><div class="fart"><canvas width="160" height="200" data-c="${c.n}"></canvas>${shineHtml(c)}${extra}</div>${progressBar(c)}${button}</div>`;
 }
 function renderFeira() {
   const f = feiraOk(),

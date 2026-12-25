@@ -123,12 +123,19 @@ const cardCache = {};
 function cardCanvas(c, lv) {
   const k = c.n + "|" + lv;
   if (cardCache[k]) return cardCache[k];
-  const W = 160,
-    H = 200,
-    cv = document.createElement("canvas");
-  cv.width = W;
-  cv.height = H;
-  const g = cv.getContext("2d");
+  const cv = document.createElement("canvas");
+  cv.width = CARD_W;
+  cv.height = CARD_H;
+  paintCardFace(cv.getContext("2d"), c, lv, cardStill);
+  return (cardCache[k] = cv);
+}
+const CARD_W = 160,
+  CARD_H = 200,
+  ART = { x: 14, y: 34, w: CARD_W - 28, h: CARD_H - 70 }; // janela do desenho
+// carta completa; art(g, c) desenha o que aparece na janela
+function paintCardFace(g, c, lv, art) {
+  const W = CARD_W,
+    H = CARD_H;
   const [lt, dk] = CARD_FRAME[c.r];
   rr(g, 3, 3, W - 6, H - 6, 16);
   g.fillStyle = dk;
@@ -139,31 +146,16 @@ function cardCanvas(c, lv) {
   rr(g, 9, 9, W - 18, H - 18, 12);
   g.fillStyle = lt;
   g.fill();
-  // arte
-  const spr = spriteOf(c, "e"),
-    im = spr || IM["card_" + slug(c.n)];
+  // fundo da janela e desenho
   g.save();
-  rr(g, 14, 34, W - 28, H - 70, 10);
+  rr(g, ART.x, ART.y, ART.w, ART.h, 10);
   g.clip();
   const bg = g.createRadialGradient(W / 2, H / 2 - 10, 10, W / 2, H / 2 - 10, 90);
   bg.addColorStop(0, lt);
   bg.addColorStop(1, dk);
   g.fillStyle = bg;
-  g.fillRect(14, 34, W - 28, H - 70);
-  if (im) {
-    const bw = W - 28,
-      bh = H - 70,
-      pad = spr ? 10 : 0;
-    const s = spr ? Math.min((bw - pad * 2) / im.width, (bh - pad * 2) / im.height) : Math.max(bw / im.width, bh / im.height);
-    const iw = im.width * s,
-      ih = im.height * s;
-    if (spr) {
-      g.shadowColor = "#0008";
-      g.shadowBlur = 6;
-      g.shadowOffsetY = 3;
-    }
-    g.drawImage(im, 14 + (bw - iw) / 2, 34 + (bh - ih) / 2 + (spr ? 4 : 0), iw, ih);
-  }
+  g.fillRect(ART.x, ART.y, ART.w, ART.h);
+  art(g, c);
   g.restore();
   rr(g, 14, 34, W - 28, H - 70, 10);
   g.lineWidth = 3;
@@ -211,8 +203,28 @@ function cardCanvas(c, lv) {
   g.font = "15px 'Lilita One',sans-serif";
   g.fillStyle = "#3a2414";
   g.fillText("NV. " + lv, W / 2, H - 16);
-  cardCache[k] = cv;
-  return cv;
+}
+// tamanho do personagem dentro da janela da carta
+function artBox(im, pad) {
+  const s = Math.min((ART.w - pad * 2) / im.width, (ART.h - pad * 2) / im.height);
+  return [im.width * s, im.height * s];
+}
+function cardStill(g, c) {
+  const spr = spriteOf(c, "e"),
+    im = spr || IM["card_" + slug(c.n)];
+  if (!im) return;
+  if (!spr) return drawSpellArt(g, im, 1);
+  const [w, h] = artBox(im, 10);
+  g.shadowColor = "#0008";
+  g.shadowBlur = 6;
+  g.shadowOffsetY = 3;
+  g.drawImage(im, ART.x + (ART.w - w) / 2, ART.y + (ART.h - h) / 2 + 4, w, h);
+}
+function drawSpellArt(g, im, zoom) {
+  const s = Math.max(ART.w / im.width, ART.h / im.height) * zoom,
+    w = im.width * s,
+    h = im.height * s;
+  g.drawImage(im, ART.x + (ART.w - w) / 2, ART.y + (ART.h - h) / 2, w, h);
 }
 function chestDraw(g, k, x, y, s, open = 0) {
   const im = IM["c_" + k];

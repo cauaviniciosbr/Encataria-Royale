@@ -82,8 +82,10 @@ function revealChest(k, ch, cards) {
       return;
     }
     $("coTitle").innerHTML = `<span style="color:${RAR[it.c.r].col}">${it.c.r}</span>`;
-    art.innerHTML = "<canvas width='160' height='200'></canvas>";
-    paintCard(art.firstChild, it.c);
+    const ray = { Épica: "#d79bff66", Lendária: "#ffe08a88" }[it.c.r];
+    art.innerHTML = `${ray ? `<div class="rays" style="--ray:${ray}"></div>` : ""}<div class="liveCard"><canvas></canvas>${shineHtml(it.c)}</div>`;
+    liveCard(art.querySelector("canvas"), it.c, S.col[it.c.n].lv);
+    art.querySelector("canvas").onclick = null; // aqui o toque passa para a próxima carta
     $("coInfo").innerHTML =
       `${it.c.n} <span style="color:#ffd45a">×${it.q}</span>${it.conv ? `<br><small>nível máximo → 💚 +${it.conv}</small>` : ""}`;
   };
